@@ -24,6 +24,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | El género del libro en la API: insignia y "Volver al catálogo" (B8) | 408 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Inicio con el resumen de la biblioteca y su coherencia con las demás rutas (B9) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Cobertura unitaria revisada: exclusiones documentadas y umbral comprobado (B10) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Flujos E2E y matriz de requisitos (B11; Jest sin cambios, E2E 91,64 % de sentencias) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -261,6 +262,57 @@ Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabe
 | 18 | 91 % | 90,76 % | Pasa (salida 0) |
 | Sin el archivo | 100 % | 100 % | Pasa (salida 0) |
 
+## Pruebas E2E y matriz de requisitos
+
+Seis flujos de Cypress (`cypress/e2e/`), más la prueba de humo, sobre el build de producción con MSW en el navegador. Las reglas son las de S7 y S8:
+
+- sin `cy.wait(ms)` ni `cy.intercept` (el lint lo impide);
+- `console.error` hace fallar la prueba;
+- se busca con Testing Library, y `data-testid` solo en lo que se repite;
+- el reloj queda fijo con `cy.clock` en el día de `cypress/fixtures/reloj.json` (11-12-2030), el mismo de Jest.
+
+Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-agotado.json`) están **escritos a mano** con los valores que debe ver la persona, sin importar nada de `src/`.
+
+| # | Archivo | Qué hace la persona |
+| :-: | :--- | :--- |
+| 1 | `01-catalogo.cy.js` | Inicio, Catálogo, Fantasía: 10 tarjetas con título, autor, ISBN, año y copias, y el aviso "Mostrando 10 de 13 libros". Ve el libro agotado, busca "tolkien" (4), una búsqueda sin resultados y elige Teatro (vacío) |
+| 2 | `02-libro.cy.js` | Abre *Cien años de soledad* desde su tarjeta: el género, "0 de 2 disponibles" y quién lo tiene, con tipo, fechas y estado. Abre a una de esas personas |
+| 3 | `03-usuarios.cy.js` | Personas, María José Fuentes: sus 4 préstamos con título, autor, ISBN, las tres fechas y el estado. Filtra Atrasados, Activos y Todos, y abre a Ignacio Vega, sin préstamos |
+| 4 | `04-estado.cy.js` | Elige Poesía, va a Personas y vuelve por el menú. Recarga el catálogo, recarga un libro y usa "Volver al catálogo". Atrás y adelante |
+| 5 | `05-errores.cy.js` | Modo demostración con el servicio caído: Reintentar (vuelve a pedir y vuelve a fallar) y salir del modo. Después GraphQL caído en un libro (error aislado), un libro que no existe (sin Reintentar) y una ruta que no existe |
+| 6 | `06-movil.cy.js` | En un iPhone X (375 × 812): el menú usable (44 px), el catálogo en una columna, las tablas como tarjetas con sus etiquetas y sin desplazamiento horizontal en las 5 vistas |
+
+**Cada flujo falla si se rompe lo que comprueba** (B11, cada cambio deshecho después):
+
+| Cambio a propósito | Flujo que falla |
+| :--- | :--- |
+| El límite de libros por género sube a 11 | 1 |
+| Las copias muestran las prestadas en vez de las disponibles | 2 |
+| "Atrasados" muestra los préstamos activos | 3 |
+| "Volver al catálogo" sin el género | 4 |
+| `MensajeEstado` sin el botón Reintentar | 5 |
+| Las celdas sin su etiqueta en móvil | 6 |
+| La etiqueta de móvil visible en escritorio | 2 |
+
+### Matriz de requisitos
+
+| Requisito | Flujo E2E | Pruebas unitarias y de integración (Jest) |
+| :--- | :-: | :--- |
+| **RF1:** los usuarios y sus préstamos con título, autor, ISBN, fecha de préstamo y de devolución | 3 | `pages/flujos.test.jsx`, `components/componentes.test.jsx` (`ListaPrestamos`), `mocks/handlers/graphql.test.js`, `graphql/interpretar.test.js` |
+| **RF1:** un préstamo atrasado (el día que vence no cuenta) y el filtro por estado | 3 | `dominio/prestamos.test.js` (mañana, hoy y ayer en Chile), `store/selectores.test.js`, `mocks/handlers/graphql.test.js` |
+| **RF1:** una persona sin préstamos | 3 | `pages/flujos.test.jsx` (Ignacio Vega) |
+| **RF2:** el filtro por género | 1 | `hooks/useGeneroEnUrl.test.jsx`, `store/filtrosSlice.test.js`, `store/endpoints.test.jsx`, `pages/flujos.test.jsx` |
+| **RF2:** como máximo 10 libros por género, con su aviso | 1 | `mocks/handlers/rest.test.js` (el límite en `request.url`), `store/esquemas.test.js` (más de 10 se rechaza), `store/endpoints.test.jsx`, `components/componentes.test.jsx` (`AvisoLimite`) |
+| **RF2:** un género sin libros | 1 | `components/componentes.test.jsx` (`CatalogoGenero`), `pages/flujos.test.jsx` (Teatro) |
+| **RF2:** las copias prestadas y disponibles | 1 y 2 | `dominio/copias.test.js`, `utils/formato.test.js`, `mocks/handlers/rest.test.js`, `mocks/handlers/graphql.test.js` |
+| **RF2:** el detalle de un libro y quién lo tiene | 2 | `mocks/handlers/graphql.test.js`, `components/componentes.test.jsx` (`ListaPrestatarios`), `pages/escenarios.test.jsx` |
+| **Redux y React Router:** el género se conserva al navegar y al recargar, también con "Volver al catálogo" | 4 | `hooks/useGeneroEnUrl.test.jsx`, `pages/escenarios.test.jsx` (recarga y "Volver al catálogo"), `pages/rutas.test.jsx` |
+| **REST y GraphQL con errores:** mensajes sin lenguaje técnico, Reintentar y fallas aisladas | 5 | `store/api.test.js`, `hooks/useConsultaGraphql.test.js`, `components/molecules/MensajeEstado.test.jsx`, `pages/flujos.test.jsx`, `pages/inicio.test.jsx` |
+| **Diseño responsivo con Tailwind** | 6 | `components/componentes.test.jsx` (los roles de la tabla), `components/convenciones.test.jsx`; la revisión visual de B7 |
+| **Solo lectura, sin inicio de sesión** | Todos | La API simulada solo tiene rutas `GET` y consultas GraphQL (`mocks/handlers/`), sin formularios que escriban |
+
+**Navegadores (15-12-2026):** los 7 archivos (8 pruebas) pasan en Chrome 158 y en Electron 150, sin reintentos (`CYPRESS_RETRIES=0`).
+
 ## Cobertura de las pruebas E2E
 
 La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la demuestra, así que se mide: qué porcentaje del código de la app (`src/`, sin el backend simulado de `src/mocks/`) ejecutan las pruebas de Cypress.
@@ -275,11 +327,30 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 
 **Comprobado:**
 
-- Con un archivo temporal que nada importaba, el reporte lo mostró con 0 % y el porcentaje total bajó; al borrarlo, desapareció del reporte.
+- Con un archivo temporal que nada importaba, el reporte lo mostró con 0 % y el porcentaje total bajó; al borrarlo, desapareció del reporte. En B1 fue un `.js`; en B11, un componente `.jsx`, después de corregir el script.
 - El umbral corta: con un umbral por encima del valor medido (61 % frente a 60,86 %), `nyc check-coverage` terminó con el código 1, y con el 60 % terminó con 0.
 - El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build sin instrumentar" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
 
-**Estado actual (15-12-2026, paso B8):** la cobertura E2E es del **37,5 %** de las sentencias (114 de 304) y `npm run e2e:cobertura` todavía **no pasa el umbral**. Las páginas ya están, pero las únicas pruebas E2E siguen siendo las de humo, que solo visitan la portada: las demás páginas cuentan con 0 %. El porcentaje se completa con los 6 flujos E2E (pasos B9 a B11).
+**Resultado (15-12-2026, paso B11):** con la prueba de humo y los 6 flujos, `npm run e2e:cobertura` pasa el umbral:
+
+| Métrica | Cobertura E2E | Umbral |
+| :--- | :-: | :-: |
+| Sentencias | 91,64 % (395 de 431) | 60 % |
+| Ramas | 86,47 % (275 de 318) | Sin umbral |
+| Funciones | 97,5 % (156 de 160) | 60 % |
+| Líneas | 92,35 % (326 de 353) | 60 % |
+
+Lo que las E2E no recorren, a propósito: la falla del arranque (`arranque.jsx`, `FallaArranque.jsx`: haría falta romper MSW en el navegador), los errores de red y de forma de `clienteRest.js` y la lectura de cada código de error de GraphQL (`graphql/errores.js`). Todo eso está al 100 % en Jest.
+
+**El umbral E2E también corta (B11),** con el mismo build instrumentado:
+
+| Pruebas de Cypress | Sentencias | `npm run cobertura:e2e` |
+| :--- | :-: | :-: |
+| Solo la de humo | 36,42 % | Falla (salida 1) |
+| Humo y flujo 1 | 55,91 % | Falla (salida 1) |
+| Humo y los 6 flujos | 91,64 % | Pasa (salida 0) |
+
+(La cifra del paso B8, 37,5 %, estaba inflada por el error de nyc con los `.jsx` que se corrigió en B11.)
 
 **Por qué no se usaron los plugins habituales:**
 
