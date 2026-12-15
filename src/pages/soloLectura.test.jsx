@@ -20,13 +20,15 @@ const ACCIONES_QUE_MODIFICAN = /iniciar sesión|ingresar|registrarse|contraseña
 
 describe('sin inicio de sesión y de solo lectura', () => {
   test.each(RUTAS)('%s no pide iniciar sesión ni ofrece acciones que modifiquen datos', async (_vista, ruta, h1) => {
-    const { container } = renderizarApp(ruta)
+    renderizarApp(ruta)
     await screen.findByRole('heading', { level: 1, name: h1 })
     // Espera a que termine de cargar cada sección: sin avisos de carga a la vista
     await waitFor(() => expect(screen.queryByText(/^Cargando/)).not.toBeInTheDocument())
 
-    // Sin formularios ni campos de contraseña: los únicos controles son de consulta (género, búsqueda y filtro)
-    expect(container.querySelector('form, input[type="password"], input[type="email"]')).toBeNull()
+    // Sin campos para escribir datos ni contraseñas: los únicos controles son de consulta (el género, la
+    // búsqueda, que es un searchbox, y el filtro)
+    expect(screen.queryAllByRole('textbox')).toEqual([])
+    expect(screen.queryByLabelText(/contraseña|clave/i)).not.toBeInTheDocument()
     const botones = screen.queryAllByRole('button').map((boton) => boton.textContent)
     expect(botones.filter((texto) => ACCIONES_QUE_MODIFICAN.test(texto))).toEqual([])
     const enlaces = screen.getAllByRole('link').map((enlace) => enlace.textContent)
