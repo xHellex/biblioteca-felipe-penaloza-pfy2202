@@ -23,6 +23,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Páginas, rutas con carga diferida y escenarios de carga (B8) | 404 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | El género del libro en la API: insignia y "Volver al catálogo" (B8) | 408 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Inicio con el resumen de la biblioteca y su coherencia con las demás rutas (B9) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Cobertura unitaria revisada: exclusiones documentadas y umbral comprobado (B10) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -239,6 +240,26 @@ Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabe
 **Lo que agregó B6:** una prueba nueva encontró un caso que S8 no cubría. Si el modo demostración se activa con los datos ya a la vista, el componente no se vuelve a montar, y Apollo no pide de nuevo cuando solo cambian `context` y `fetchPolicy`, así que seguía mostrando los datos guardados. Ahora, en modo demostración, el hook agrega la variable `simular`, que convierte la petición en otra consulta. Como la consulta no la declara, no cambia dónde guarda Apollo los datos en su caché, y al quitar el modo demostración vuelven los datos guardados sin otra petición.
 
 **La variable `simular` sin declarar:** la consulta no declara `$simular`, a propósito. Existe solo para que Apollo trate el modo demostración como otra consulta y vuelva a pedir. El mock no la lee (lee el encabezado), y **en uso normal no se envía**: el hook solo la agrega con `?simular=graphql`. Una prueba comprueba que sin modo demostración no se envía el encabezado, y el comentario del hook lo explica.
+
+## Cobertura unitaria
+
+`npm run test:coverage` mide **todo `src/`**, también los archivos que ninguna prueba importa, y exige **90 %** en sentencias, ramas, funciones y líneas (`coverageThreshold` en `jest.config.js`; la instrucción pide 70 %). Hoy está en **100 %** en las cuatro (546 sentencias, 354 ramas, 218 funciones, 431 líneas). No hay comentarios `istanbul ignore`: lo único que no se mide son las 4 exclusiones de `collectCoverageFrom`.
+
+| Exclusión | Por qué | Qué lo cubre |
+| :--- | :--- | :--- |
+| `src/**/*.test.{js,jsx}` | Son las pruebas, no el código de la app | — |
+| `src/main.jsx` | Es el punto de entrada del navegador: una línea que llama a `iniciarAplicacion` con el `#root` de `index.html` | Toda la lógica está en `src/arranque.jsx`, medido al 100 % (inicio, falla del arranque y registro). Cypress carga `main.jsx` en cada prueba, y cuenta en la cobertura E2E |
+| `src/mocks/browser.js` | Crea el worker de MSW con `setupWorker`, que necesita un Service Worker; jsdom no lo tiene | Usa los mismos handlers (`crearHandlers`) que las pruebas de Jest con `msw/node` (`src/mocks/node.js`), medidos al 100 %. En el navegador lo ejercitan Cypress y el recorrido manual |
+| `src/config/entorno.js` | Lee `import.meta.env` (Vite), que Jest no entiende. Solo tiene lecturas, sin lógica | En Jest se cambia por `test/entorno.jest.js` (`moduleNameMapper`). Lo que se calcula con esos valores (`resolverBaseApi`, `rutaBaseRouter`) está en funciones con prueba que los reciben. Cuenta en la cobertura E2E |
+
+**El umbral corta (comprobado el 15-12-2026, paso B10):** se agregó un archivo temporal con funciones sin pruebas y se borró después.
+
+| Funciones sin prueba | Sentencias | Ramas | `npm run test:coverage` |
+| :-: | :-: | :-: | :-: |
+| 120 | 60,26 % | 59,59 % | Falla (salida 1) |
+| 21 | 89,65 % | 89,39 % | Falla (salida 1): basta con quedar bajo el 90 % en una métrica |
+| 18 | 91 % | 90,76 % | Pasa (salida 0) |
+| Sin el archivo | 100 % | 100 % | Pasa (salida 0) |
 
 ## Cobertura de las pruebas E2E
 
