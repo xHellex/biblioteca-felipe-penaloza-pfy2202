@@ -17,6 +17,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Arranque con Redux (RTK Query) y Apollo (B2) | 72 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Dominio: fechas, préstamos, copias e ISBN (B3) | 113 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | API REST simulada y datos con fechas relativas (B4) | 169 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 239 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -43,7 +44,7 @@ Los reportes HTML quedan en `coverage/unit/index.html` (Jest) y `coverage/e2e/in
 `App.jsx` separa **los proveedores** de lo que se muestra, para que las pruebas monten las vistas con los suyos:
 
 - **`Proveedores`**: el store de Redux (`crearStore`), el cliente Apollo (`crearClienteApollo`) y `BrowserRouter` en la ruta base del sitio. Cada uno se crea una vez por sesión; las pruebas crean uno nuevo por prueba, para que la caché de una no responda en la siguiente.
-- **El store** (`src/store/`) tiene la caché de **RTK Query** para toda la API REST. Su `baseQueryRest` usa el cliente heredado (`obtenerJSON`), así que cada falla llega con el mismo tipo de la tabla de mensajes (`servidor`, `red`, `no-encontrado`, `sin-servicio`, incluido un 200 en HTML, o `respuesta`), registrada una sola vez en la consola de desarrollo. El error se guarda como un objeto simple, porque Redux exige datos serializables. Una petición cancelada (al salir de una vista) devuelve el tipo `cancelada` y no se registra como falla.
+- **El store** (`src/store/`) tiene la caché de **RTK Query** para toda la API REST. Su `baseQueryRest` usa el cliente heredado (`obtenerJSON`), así que cada falla llega con el mismo tipo de la tabla de mensajes (`servidor`, `red`, `no-encontrado`, `sin-servicio`, incluido un 200 en HTML, o `respuesta`), registrada una sola vez en la consola de desarrollo. El error se guarda como un objeto simple, porque Redux exige datos serializables. Una petición abortada (`abort()` de RTK Query) devuelve el tipo `cancelada` y no se registra como falla. Salir de una vista **no** aborta la petición: RTK Query solo deja de escucharla, y la respuesta queda en la caché para la próxima vez.
 
 ## Dominio
 
@@ -60,6 +61,41 @@ Las reglas del caso viven en `src/dominio/`, como **funciones puras**: no leen l
 **Los bordes probados:** un préstamo que vence mañana, hoy y ayer; el cambio de día a la medianoche de Chile y no a la de UTC, en verano (UTC−3) y en invierno (UTC−4); el último día del año en Chile, cuando en UTC ya es el siguiente; un libro devuelto con atraso; y los ISBN inválidos por el dígito verificador, por un dígito cambiado, por el largo (12, 14 y un ISBN-10), por el prefijo y por tener letras o guiones.
 
 **El ISBN se muestra sin guiones.** Dividir un ISBN-13 en sus partes (`978-84-376-0494-7`) depende de rangos que asigna la agencia internacional del ISBN para cada país y editorial; partirlo en posiciones fijas daría guiones incorrectos. Los 13 dígitos seguidos son una forma válida de escribirlo.
+
+## Redux
+
+El store (`src/store/`) guarda dos cosas: **los filtros de la interfaz** (el slice `filtros`) y **la caché de RTK Query** con las respuestas REST. Los datos de la API no se copian al slice; los préstamos y los prestatarios (GraphQL) viven en la caché de Apollo.
+
+| Pieza | Qué hace |
+| :--- | :--- |
+| `filtrosSlice.js` | `generoId` (el género del catálogo), `busqueda` y `estadoPrestamos` (`todos`, `activos` o `atrasados`). Los reducers devuelven un estado nuevo; un estado de préstamos desconocido no cambia nada |
+| `selectores.js` | `seleccionarLibrosFiltrados(estado, libros)` busca en el título y el autor sin importar mayúsculas ni tildes; `seleccionarPrestamosFiltrados(estado, prestamos, ahora)` agrega a cada préstamo su estado (con el reloj recibido) y filtra por el elegido. Son **memoizados** con `createSelector`: con los mismos datos y el mismo filtro devuelven la misma lista, y una prueba revisa que cambiar otro filtro no los recalcule |
+| `api.js` | RTK Query: `generos`, `librosDeGenero` (pide `limite=10`), `libro`, `usuarios`, `usuario` y `resumen`, con los hooks `useGenerosQuery`, `useLibrosDeGeneroQuery`, etc. Cada uno acepta `simular` para el modo demostración |
+| `esquemas.js` | Un validador por respuesta, en el formato de [Standard Schema](https://standardschema.dev) |
+
+### Validación de las respuestas
+
+Cada endpoint declara un `responseSchema`. Los validadores están escritos a mano con `services/validacion.js` (sin zod ni otra dependencia) y tienen el formato exacto de Standard Schema: la propiedad `'~standard'` con `version: 1`, `vendor: 'biblioteca'` y `validate`, que devuelve `{ value }` (la misma respuesta) o `{ issues }`. Revisan, por ejemplo, que el ISBN sea un ISBN-13 válido, que lleguen 10 libros como máximo y que el tipo de usuario sea uno de los tres.
+
+**Por qué no en `transformResponse`:** si `transformResponse` lanza un error, RTK Query lo trata como no manejado. Lo escribe con `console.error` (también en producción) y la vista recibe un error genérico con el stack en vez del tipo de la tabla de mensajes. En cambio, una falla del `responseSchema` pasa a `catchSchemaFailure`, que la convierte en `{ tipo: 'respuesta', mensaje }`, igual que los otros errores, y `onSchemaFailure` la registra **una sola vez** con `registrarErrorApi`. Las pruebas comprueban que no hay `console.error`.
+
+**La validación no se salta en producción:** `skipSchemaValidation` queda en su valor por defecto (validar siempre). Una prueba carga el build de producción de RTK (`NODE_ENV=production`) y comprueba que una respuesta con otra forma sigue llegando como error de tipo `respuesta`.
+
+### Caché
+
+- **Una petición por recurso:** dos componentes que piden el mismo género comparten una sola petición, y volver a un género ya visto responde desde la caché.
+- **`isLoading` frente a `isFetching`:** `isLoading` solo es verdadero en la primera carga (sin datos todavía, muestra el esqueleto). Al cambiar de género, `isFetching` es verdadero mientras `data` conserva los libros anteriores, para mostrar "Actualizando…" sin vaciar la vista. `currentData` distingue si los datos son del género pedido.
+- **`keepUnusedDataFor: 300`** (5 minutos; el valor por defecto de RTK Query es 60 segundos). La biblioteca es de solo lectura y cada respuesta pesa pocos kB (10 libros como máximo), así que conviene que volver al catálogo o a un género ya visto responda al tiro, sin otra petición ni esqueleto de carga. Pasados los 5 minutos sin que ninguna vista los use, los datos se borran y la memoria no crece con la sesión. Una prueba con temporizadores falsos comprueba que siguen a los 299 s y se borran a los 300 s.
+- **Un store nuevo por prueba**, para que la caché de una prueba no responda en la siguiente.
+
+### El género en la URL, sin ciclos
+
+`useGeneroEnUrl()` (`src/hooks/`) mantiene el género igual en Redux y en `?genero=`:
+
+- **La persona elige un género:** el mismo manejador despacha `generoElegido` y actualiza la URL sobre una copia de los parámetros (`conParametro`, heredado de S7), así que conserva los demás (por ejemplo, `?simular=`).
+- **La URL cambia por fuera** (carga, recarga, atrás y adelante): un solo efecto despacha, y solo si el género del store es distinto.
+
+El efecto depende solo de la URL y lee el store en el momento (`store.getState()`). Si dependiera del género del store, correría entre el despacho y la actualización de la URL y devolvería el género anterior: un ciclo. Las pruebas cuentan los despachos: uno por cada elección, uno al cargar con `?genero=`, ninguno si el store ya lo tiene y uno en cada atrás o adelante. Otra prueba lee el store dentro del manejador y comprueba que el género ya cambió antes que la URL.
 
 ## API REST simulada
 
