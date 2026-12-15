@@ -82,3 +82,15 @@ jobs:
             echo "::error::El build normal quedó instrumentado para la cobertura E2E"
             exit 1
           fi
+      # Vite solo advierte sobre los archivos de más de 500 kB; aquí la advertencia corta la CI (B8)
+      - name: Ningún archivo JS pasa de 500 kB
+        run: |
+          grandes=0
+          for archivo in dist/assets/*.js; do
+            bytes=$(wc -c < "$archivo")
+            if [ "$bytes" -gt 500000 ]; then
+              echo "::error::$archivo pesa $bytes bytes (límite: 500 kB)"
+              grandes=1
+            fi
+          done
+          exit $grandes

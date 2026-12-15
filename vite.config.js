@@ -36,7 +36,30 @@ function coberturaIstanbul() {
   }
 }
 
+/*
+ * Librerías en archivos propios, compartidos por la app y el backend simulado (graphql lo usan Apollo y
+ * MSW): así ningún archivo pasa de 500 kB sin subir el límite, y una página nueva no vuelve a bajar React.
+ * Rolldown (Vite 8) usa output.codeSplitting.groups; manualChunks y advancedChunks quedaron obsoletos.
+ */
+const separador = String.raw`[\\/]node_modules[\\/]`
+// La prioridad importa: cada grupo arrastra lo que importa; graphql va primero para que no quede dentro de apollo
+const grupo = (name, paquetes, priority = 0) => ({ name, priority, test: new RegExp(`${separador}(${paquetes})[\\/]`) })
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), process.env.COBERTURA === 'true' && coberturaIstanbul()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            grupo('react', 'react|react-dom|scheduler|react-router'),
+            grupo('redux', '@reduxjs|redux|react-redux|reselect|immer|redux-thunk'),
+            grupo('apollo', '@apollo|@wry|optimism|rxjs|tslib|ts-invariant|zen-observable|symbol-observable'),
+            grupo('graphql', 'graphql', 1),
+          ],
+        },
+      },
+    },
+  },
 })

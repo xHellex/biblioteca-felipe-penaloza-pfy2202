@@ -13,7 +13,7 @@ function MarcasCopias({ disponibles, totales }) {
   )
 }
 
-/** Un libro del catálogo: título (enlace al detalle), autor, ISBN, año y sus copias. */
+/** Un libro del catálogo: título (enlace al detalle, con sus datos en location.state), autor, ISBN, año y sus copias. */
 export default function TarjetaLibro({ libro }) {
   const { id, titulo, autor, isbn, anio, copiasTotales, copiasPrestadas, copiasDisponibles } = libro
   const idTitulo = `libro-${id}`
@@ -21,7 +21,7 @@ export default function TarjetaLibro({ libro }) {
     <article data-testid="tarjeta-libro" aria-labelledby={idTitulo} className="flex h-full flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <div>
         <h3 id={idTitulo} className="text-lg font-bold leading-snug">
-          <Link to={`/libros/${id}`} className="text-biblio-900 hover:underline">{titulo}</Link>
+          <Link to={`/libros/${id}`} state={{ libro }} className="text-biblio-900 hover:underline">{titulo}</Link>
         </h3>
         <p className="text-slate-700">{autor}</p>
       </div>

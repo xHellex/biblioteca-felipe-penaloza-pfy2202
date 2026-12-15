@@ -1,16 +1,25 @@
 import { ApolloProvider } from '@apollo/client/react'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { Provider } from 'react-redux'
-import { BrowserRouter } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
+import PlantillaSitio from './components/templates/PlantillaSitio.jsx'
 import { BASE_URL } from './config/entorno.js'
 import { crearClienteApollo } from './graphql/cliente.js'
 import { rutaBaseRouter } from './services/rest/urlApi.js'
 import { crearStore } from './store/index.js'
 
+// Cada página es un archivo aparte que se descarga al visitarla (el Suspense está en la plantilla)
+const PaginaInicio = lazy(() => import('./pages/PaginaInicio.jsx'))
+const PaginaCatalogo = lazy(() => import('./pages/PaginaCatalogo.jsx'))
+const PaginaLibro = lazy(() => import('./pages/PaginaLibro.jsx'))
+const PaginaUsuarios = lazy(() => import('./pages/PaginaUsuarios.jsx'))
+const PaginaUsuario = lazy(() => import('./pages/PaginaUsuario.jsx'))
+const PaginaNoEncontrada = lazy(() => import('./pages/PaginaNoEncontrada.jsx'))
+
 /**
  * Los proveedores de la app en el navegador: un store de Redux (con RTK Query para REST) y un cliente
  * Apollo (GraphQL) para toda la sesión, y el router en la ruta base del sitio.
- * Las pruebas montan las rutas con sus propios proveedores (un store y un cliente nuevos por prueba).
+ * Las pruebas montan las rutas con sus propios proveedores (test/renderizar.jsx).
  */
 export function Proveedores({ children }) {
   const [store] = useState(crearStore)
@@ -25,13 +34,19 @@ export function Proveedores({ children }) {
   )
 }
 
-/** La portada. Las rutas de la biblioteca se agregan en el paso B8. */
-export function Portada() {
+/** Las rutas de la biblioteca, anidadas en la plantilla. */
+export function Rutas() {
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-3xl font-bold text-biblio-900">Lecturas para Todos</h1>
-      <p className="mt-2 text-slate-700">Préstamos y disponibilidad de los libros de la biblioteca.</p>
-    </main>
+    <Routes>
+      <Route element={<PlantillaSitio />}>
+        <Route index element={<PaginaInicio />} />
+        <Route path="libros" element={<PaginaCatalogo />} />
+        <Route path="libros/:id" element={<PaginaLibro />} />
+        <Route path="usuarios" element={<PaginaUsuarios />} />
+        <Route path="usuarios/:id" element={<PaginaUsuario />} />
+        <Route path="*" element={<PaginaNoEncontrada />} />
+      </Route>
+    </Routes>
   )
 }
 
@@ -39,7 +54,7 @@ export function Portada() {
 export default function App() {
   return (
     <Proveedores>
-      <Portada />
+      <Rutas />
     </Proveedores>
   )
 }

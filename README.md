@@ -20,6 +20,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 240 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | API GraphQL simulada, Apollo y modo demostración (B6) | 307 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Componentes con Tailwind (B7) | 360 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Páginas, rutas con carga diferida y escenarios de carga (B8) | 404 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -66,7 +67,7 @@ Las reglas del caso viven en `src/dominio/`, como **funciones puras**: no leen l
 
 ## Componentes
 
-Los componentes (`src/components/`) siguen el diseño atómico y solo muestran lo que reciben: los datos llegan desde las páginas (paso B8).
+Los componentes (`src/components/`) siguen el diseño atómico y solo muestran lo que reciben: los datos llegan desde las páginas (`src/pages/`).
 
 | Nivel | Componentes |
 | :--- | :--- |
@@ -82,6 +83,63 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 - **Convenciones**, con su prueba: sin términos técnicos en los textos (también en `aria-label`, `title` y `alt`), y `data-testid` solo en lo que se repite (`tarjeta-libro`, `fila-prestamo`, `fila-prestatario`, `fila-usuario`).
 
 **Revisión visual (15-12-2026):** con una galería temporal de los componentes, servida por Vite con los datos del mock, Cypress tomó capturas en Chrome a 375 y 1280 px. Comprobó que no hay desplazamiento horizontal y que ningún botón, lista o cuadro de texto mide menos de 44 px. A 1280 px el catálogo queda en 3 columnas con las tablas completas; a 375 px, en una columna y con las tablas como tarjetas. La galería y las capturas se borraron después: las capturas definitivas son de las páginas (paso B12).
+
+## Páginas y rutas
+
+| Ruta | Página | Datos |
+| :--- | :--- | :--- |
+| `/` | Inicio | Sin peticiones: enlaces al catálogo y a las personas |
+| `/libros?genero=` | Catálogo (RF2) | REST: los géneros y hasta 10 libros del género, con sus copias |
+| `/libros/:id` | Libro (RF2) | El encabezado viene de la tarjeta (`location.state`) o de REST; quién lo tiene, de GraphQL |
+| `/usuarios` | Personas registradas (RF1) | REST: cada persona con sus préstamos sin devolver y atrasados |
+| `/usuarios/:id` | Persona (RF1) | El encabezado viene de la lista o de REST; sus préstamos, de GraphQL, filtrables por estado (Redux) |
+| Cualquier otra | Página no encontrada | Enlace al inicio |
+
+- **Plantilla común** (`PlantillaSitio`): salto al contenido, menú "Principal" con la página actual marcada (`aria-current`), aviso del modo demostración con el enlace para salir (conserva los demás parámetros), la página y el pie.
+- **Carga diferida:** cada página es un archivo aparte (`React.lazy`). El `Suspense` está **dentro de la plantilla**, alrededor del `<Outlet>`: mientras llega la página, la cabecera y el menú ya se ven, con el aviso "Cargando página…".
+- **Rutas accesibles:** cada página pone el título de la pestaña ("El hobbit · Lecturas para Todos"). Al navegar, el foco va al `<h1>` de la página nueva; en la primera carga no se mueve. Lo hace el título al montarse (`TituloPagina`), porque con la carga diferida la página puede llegar después del cambio de ruta.
+- **Cada parte falla por separado:** si GraphQL no responde, el libro muestra su encabezado y el error solo en "Quién tiene el libro"; si REST falla, los prestatarios siguen visibles.
+- **El modo demostración** (`?simular=`) llega a cada API solo con lo que ella sabe simular: `servidor`, `red` y `forma` a REST, y `graphql` a GraphQL.
+- **Después de una recarga** (F5), Redux empieza vacío: el menú "Catálogo" y "Volver al catálogo" llevan al catálogo sin género elegido. La página del libro sigue sin pedir su encabezado, porque `location.state` sobrevive a la recarga.
+
+### Tabla de escenarios de carga
+
+Cada fila es una prueba de `src/pages/escenarios.test.jsx`, escrita antes que las páginas. Cuentan las peticiones que salen de verdad hacia MSW.
+
+| Escenario | Lo que se ve | REST | GraphQL |
+| :--- | :--- | :-: | :-: |
+| Primera carga de un género | "Cargando libros…" y el esqueleto; después 10 tarjetas | 2 | 0 |
+| Cambiar de género con libros a la vista | Las tarjetas anteriores con "Actualizando…" | 1 | 0 |
+| Volver a un género ya visto | Las tarjetas al instante, sin indicador (caché de RTK Query) | 0 | 0 |
+| Abrir un libro desde el catálogo | El título al instante; esqueleto y "Cargando préstamos…" en los prestatarios | 0 | 1 |
+| Recargar un libro al que se llegó desde el catálogo | El título al instante (`location.state`) | 0 | 1 |
+| Un `state` de otro libro o de otra persona | Se ignora: el encabezado se pide a la API | 1 | 1 |
+| Abrir un libro por enlace directo | "Cargando libro…" en el título; las dos partes cargan por separado | 1 | 1 |
+| Volver a un libro ya visitado | Todo al instante, desde las dos cachés | 0 | 0 |
+| Abrir una persona desde la lista | El nombre al instante y sus 4 préstamos | 0 | 1 |
+| Reintentar tras un error en la primera carga | "Cargando libros…" en lugar del mensaje; después los libros | 1 | 0 |
+
+Al reintentar después de un error, RTK Query no marca `isLoading` (ya hubo un resultado, aunque fuera un error). Por eso `consultaRest` considera "cargando" cualquier petición sin datos que mostrar, y "actualizando" la que tiene datos a la vista. RTK Query avisa a la vista del inicio de la petición en el cuadro siguiente al clic (`autoBatch`), no en el mismo.
+
+### División del build
+
+Con Redux, Apollo y el handler GraphQL de MSW (que usa el paquete `graphql` completo), el archivo principal llegó a 677 kB y Vite advertía que pasaba de 500 kB. **No se subió el límite** (`chunkSizeWarningLimit`):
+
+1. **Los mocks** se cargan con `import()` dinámico desde `arranque.jsx` (desde B0): quedan en `browser-*.js`.
+2. **Cada página con `React.lazy`:** el principal bajó a 547 kB, todavía sobre el límite.
+3. **Las librerías en archivos compartidos.** Antes de configurar se revisó la documentación de Rolldown, el empaquetador de Vite 8: `manualChunks` (de Rollup) y `advancedChunks` quedaron **obsoletos**, y la opción vigente es `build.rolldownOptions.output.codeSplitting.groups`. Hay 4 grupos: `react` (con React Router), `redux`, `apollo` y `graphql`. Cada grupo arrastra lo que importa, así que `graphql` tiene más prioridad, para no quedar dentro de `apollo`: lo comparten Apollo y MSW, y está en un solo archivo.
+
+| Archivo | Tamaño | gzip |
+| :--- | :-: | :-: |
+| `browser-*.js` (MSW y los datos, solo en el arranque) | 452,54 kB | 167,01 kB |
+| `react-*.js` | 256,20 kB | 81,34 kB |
+| `graphql-*.js` | 176,60 kB | 44,67 kB |
+| `apollo-*.js` | 154,02 kB | 47,15 kB |
+| `redux-*.js` | 85,24 kB | 28,10 kB |
+| `index-*.js` (la app) | 13,89 kB | 5,79 kB |
+| Cada página | de 0,5 a 4,9 kB | |
+
+**En la CI**, un paso del trabajo de Cypress falla si algún `.js` de `dist/assets` pasa de 500 kB (Vite solo lo advierte). Probado: sin los grupos, el paso marca el archivo de 547 kB y termina con error.
 
 ## Redux
 
@@ -196,7 +254,7 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 - El umbral corta: con un umbral por encima del valor medido (61 % frente a 60,86 %), `nyc check-coverage` terminó con el código 1, y con el 60 % terminó con 0.
 - El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build sin instrumentar" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
 
-**Estado actual (15-12-2026, paso B4):** la cobertura E2E es del **37 %** (40 de 107 sentencias) y `npm run e2e:cobertura` todavía **no pasa el umbral**. Hoy las únicas pruebas E2E son las de humo, y la app solo muestra la portada: los módulos heredados de S8 (`clienteRest`, `mensajes`, `urlApi`, `validacion`) ya cuentan con 0 %, pero ninguna vista los usa todavía. El porcentaje se completa con las vistas y los flujos E2E (pasos B5 a B11).
+**Estado actual (15-12-2026, paso B8):** la cobertura E2E es del **37,5 %** de las sentencias (114 de 304) y `npm run e2e:cobertura` todavía **no pasa el umbral**. Las páginas ya están, pero las únicas pruebas E2E siguen siendo las de humo, que solo visitan la portada: las demás páginas cuentan con 0 %. El porcentaje se completa con los 6 flujos E2E (pasos B9 a B11).
 
 **Por qué no se usaron los plugins habituales:**
 

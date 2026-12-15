@@ -19,9 +19,9 @@ describe('App', () => {
     expect(screen.getByText('true true /')).toBeInTheDocument()
   })
 
-  test('muestra la portada de la biblioteca', () => {
+  test('muestra la portada de la biblioteca', async () => {
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Lecturas para Todos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lecturas para Todos' })).toBeInTheDocument()
   })
 })

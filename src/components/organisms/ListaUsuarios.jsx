@@ -10,10 +10,12 @@ const COLUMNAS = ['Nombre', 'Tipo', 'Préstamos', 'Atrasos']
 export default function ListaUsuarios({ usuarios }) {
   return (
     <Tabla titulo="Personas registradas" columnas={COLUMNAS}>
-      {usuarios.map(({ id, nombre, tipo, prestamosSinDevolver, prestamosAtrasados }) => (
+      {usuarios.map((usuario) => {
+        const { id, nombre, tipo, prestamosSinDevolver, prestamosAtrasados } = usuario
+        return (
         <Fila key={id} data-testid="fila-usuario">
           <Celda etiqueta={COLUMNAS[0]}>
-            <Link to={`/usuarios/${id}`} className="font-semibold text-biblio-900 hover:underline">{nombre}</Link>
+            <Link to={`/usuarios/${id}`} state={{ usuario }} className="font-semibold text-biblio-900 hover:underline">{nombre}</Link>
           </Celda>
           <Celda etiqueta={COLUMNAS[1]}>{TIPOS_USUARIO[tipo]}</Celda>
           <Celda etiqueta={COLUMNAS[2]}>{`${prestamosSinDevolver} sin devolver`}</Celda>
@@ -23,7 +25,8 @@ export default function ListaUsuarios({ usuarios }) {
               : <Insignia tono="biblio"><Icono nombre="check" className="size-3.5" />Al día</Insignia>}
           </Celda>
         </Fila>
-      ))}
+        )
+      })}
     </Tabla>
   )
 }
