@@ -1,0 +1,14 @@
+{
+  "id": "u-01",
+  "nombre": "María José Fuentes",
+  "tipo": "Estudiante",
+  "prestamos": [
+    { "titulo": "El hobbit", "autor": "J. R. R. Tolkien", "isbn": "9789560000019", "prestado": "01-12-2030", "prevista": "15-12-2030", "devuelto": "Sin devolver", "estado": "Activo" },
+    { "titulo": "Cien años de soledad", "autor": "Gabriel García Márquez", "isbn": "9789560000149", "prestado": "21-11-2030", "prevista": "05-12-2030", "devuelto": "Sin devolver", "estado": "Atrasado" },
+    { "titulo": "Rayuela", "autor": "Julio Cortázar", "isbn": "9789560000163", "prestado": "01-11-2030", "prevista": "15-11-2030", "devuelto": "13-11-2030", "estado": "Devuelto" },
+    { "titulo": "Dune", "autor": "Frank Herbert", "isbn": "9789560000262", "prestado": "12-10-2030", "prevista": "26-10-2030", "devuelto": "01-11-2030", "estado": "Devuelto" }
+  ],
+  "activos": ["El hobbit"],
+  "atrasados": ["Cien años de soledad"],
+  "sinPrestamos": "Ignacio Vega"
+}
