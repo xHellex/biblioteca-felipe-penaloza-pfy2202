@@ -171,6 +171,20 @@ describe('tablas que en móvil pasan a tarjetas', () => {
     expect(within(filas[2]).getByText('Devuelto')).toBeVisible()
   })
 
+  test('los roles de la tabla son explícitos: el CSS cambia su display en móvil y algunos navegadores (Safari) dejan de exponerla como tabla', () => {
+    conRouter(<ListaPrestamos prestamos={prestamos} />)
+    const tabla = screen.getByRole('table', { name: 'Préstamos' })
+
+    // Jsdom deduce los roles de las etiquetas: se revisa el atributo, que es lo que conserva la tabla en esos navegadores
+    expect(tabla).toHaveAttribute('role', 'table')
+    for (const grupo of within(tabla).getAllByRole('rowgroup')) expect(grupo).toHaveAttribute('role', 'rowgroup')
+    expect(within(tabla).getAllByRole('rowgroup')).toHaveLength(2)
+    for (const fila of within(tabla).getAllByRole('row')) expect(fila).toHaveAttribute('role', 'row')
+    for (const encabezado of within(tabla).getAllByRole('columnheader')) expect(encabezado).toHaveAttribute('role', 'columnheader')
+    for (const celda of within(tabla).getAllByRole('cell')) expect(celda).toHaveAttribute('role', 'cell')
+    expect(within(tabla).getAllByRole('cell')).toHaveLength(18)
+  })
+
   test('en cada celda, la etiqueta para móvil (la tarjeta) no se lee dos veces', () => {
     conRouter(<ListaPrestamos prestamos={prestamos} />)
     const [primeraCelda] = within(screen.getAllByTestId('fila-prestamo')[0]).getAllByRole('cell')

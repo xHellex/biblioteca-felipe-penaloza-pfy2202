@@ -19,7 +19,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | API REST simulada y datos con fechas relativas (B4) | 169 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 240 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | API GraphQL simulada, Apollo y modo demostración (B6) | 307 | 100 % | 100 % | 100 % | 100 % | 90 % |
-| 15-12-2026 | Componentes con Tailwind (B7) | 359 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Componentes con Tailwind (B7) | 360 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -77,7 +77,7 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 - **Tailwind en todo el sitio, sin `style=`.** El lint lo controla: una regla de `no-restricted-syntax` rechaza el atributo `style` en el JSX (comprobado agregando uno a propósito). Las clases comunes (`.btn`, `.control`) están en `index.css`, en la capa `components`.
 - **Los estados del préstamo se leen como texto,** no solo por el color: "Activo", "Atrasado" y "Devuelto", cada uno con un ícono decorativo (`aria-hidden`). Las pruebas comprueban que los tres textos son distintos y que el ícono no se lee aparte.
 - **Las copias, como "2 de 5 disponibles"** (en singular, "1 de 1 disponible"). Las marcas de colores bajo el texto son decorativas; si no queda ninguna copia, la tarjeta también lo dice: "Sin copias disponibles".
-- **Las tablas pasan a tarjetas en móvil.** Es la misma tabla en el DOM, no dos copias. En pantallas chicas cada fila se ve como tarjeta y cada celda muestra su etiqueta; los roles explícitos (`table`, `row`, `cell`) conservan la tabla para los lectores de pantalla aunque cambie su `display`, y la etiqueta de móvil es `aria-hidden` porque el encabezado de la columna ya la anuncia.
+- **Las tablas pasan a tarjetas en móvil.** Es la misma tabla en el DOM, no dos copias. En pantallas chicas cada fila se ve como tarjeta y cada celda muestra su etiqueta; los roles explícitos (`table`, `row`, `cell`) conservan la tabla para los lectores de pantalla aunque cambie su `display`, y la etiqueta de móvil es `aria-hidden` porque el encabezado de la columna ya la anuncia. Una prueba revisa el atributo `role` de cada parte (`table`, `rowgroup`, `row`, `columnheader` y `cell`): Testing Library deduce los roles de las etiquetas, así que solo el atributo demuestra que están escritos, y Safari, por ejemplo, deja de exponer la tabla si faltan.
 - **Diseño responsivo:** el catálogo tiene 1, 2 o 3 columnas según el ancho, y los botones, listas y cuadros de texto miden al menos 44 px.
 - **Convenciones**, con su prueba: sin términos técnicos en los textos (también en `aria-label`, `title` y `alt`), y `data-testid` solo en lo que se repite (`tarjeta-libro`, `fila-prestamo`, `fila-prestatario`, `fila-usuario`).
 
