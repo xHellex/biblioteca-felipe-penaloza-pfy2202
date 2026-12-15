@@ -1,0 +1,63 @@
+# Ejecuta en cada push y pull request:
+# - unitarias: lint, Jest con cobertura (umbral obligatorio del 90 %)
+# - e2e: las pruebas de Cypress en Chrome contra el build de producción, con MSW
+# Los checks verdes muestran que las pruebas corren fuera del PC del autor.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unitarias:
+    name: Lint y Jest con cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # Falla si la cobertura baja del umbral de jest.config.js (90 %)
+      - run: npm run test:coverage
+      - name: Subir el reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura
+          path: coverage/
+
+  e2e:
+    name: Cypress (Chrome)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Cypress 16 necesita Node 22 o superior
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Instala con npm ci (con caché del binario), compila, levanta vite preview,
+      # espera a que responda y corre cypress run en Chrome
+      - uses: cypress-io/github-action@v7
+        with:
+          build: npm run build
+          start: npm run preview
+          wait-on: http://localhost:4173
+          browser: chrome
+        env:
+          # La misma zona horaria que el PC del autor. La app ya muestra las fechas y calcula la semana
+          # en hora de Chile sin depender de esto; así las capturas de los fallos muestran la misma hora
+          TZ: America/Santiago
+      - name: Subir las capturas de los fallos
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-capturas
+          path: cypress/screenshots/
+          if-no-files-found: ignore

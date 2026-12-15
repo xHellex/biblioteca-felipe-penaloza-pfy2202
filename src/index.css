@@ -1,0 +1,52 @@
+/* Tailwind CSS v4: se importa el framework y se extiende el tema con la paleta de "Lecturas para Todos". */
+@import 'tailwindcss';
+
+@theme {
+  /* Verde azulado como color principal; los tonos 700 y 900 tienen contraste suficiente con texto blanco (WCAG AA) */
+  --color-biblio-50: #eef8f6;
+  --color-biblio-100: #d3eee9;
+  --color-biblio-500: #2f9488;
+  --color-biblio-700: #1f6f68;
+  --color-biblio-900: #134540;
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-slate-50 text-slate-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+
+  /* Foco visible para navegar con teclado */
+  :focus-visible {
+    @apply rounded-md outline-3 outline-offset-2 outline-biblio-500;
+  }
+}
+
+/* Estilos reutilizables. Las utilidades del JSX tienen prioridad (capa utilities), así cada uso puede ajustarlos. */
+@layer components {
+  /* Al menos 44 px de alto y de ancho: el tamaño mínimo recomendado para tocar con el dedo */
+  .btn {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primario {
+    @apply bg-biblio-700 text-white shadow-sm hover:bg-biblio-900;
+  }
+
+  .btn-secundario {
+    @apply bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100;
+  }
+
+  .btn-exito {
+    @apply bg-emerald-700 text-white shadow-sm hover:bg-emerald-800;
+  }
+
+  .control {
+    @apply min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base;
+  }
+}
