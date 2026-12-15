@@ -1,0 +1,11 @@
+{
+  "id": "cien-anios-de-soledad",
+  "titulo": "Cien años de soledad",
+  "genero": "novela",
+  "nombreGenero": "Novela",
+  "copias": "0 de 2 disponibles",
+  "prestatarios": [
+    { "nombre": "María José Fuentes", "tipo": "Estudiante", "prestado": "21-11-2030", "prevista": "05-12-2030", "estado": "Atrasado" },
+    { "nombre": "Tomás Rivera", "tipo": "Estudiante", "prestado": "06-12-2030", "prevista": "20-12-2030", "estado": "Activo" }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "genero": "fantasia",
+  "opcion": "Fantasía (13 libros)",
+  "aviso": "Mostrando 10 de 13 libros.",
+  "libros": [
+    { "titulo": "Alicia en el país de las maravillas", "autor": "Lewis Carroll", "isbn": "9789560000095", "anio": 1865, "copias": "2 de 2 disponibles" },
+    { "titulo": "Coraline", "autor": "Neil Gaiman", "isbn": "9789560000125", "anio": 2002, "copias": "0 de 1 disponible" },
+    { "titulo": "El hobbit", "autor": "J. R. R. Tolkien", "isbn": "9789560000019", "anio": 1937, "copias": "1 de 3 disponibles" },
+    { "titulo": "El león, la bruja y el armario", "autor": "C. S. Lewis", "isbn": "9789560000101", "anio": 1950, "copias": "1 de 2 disponibles" },
+    { "titulo": "El nombre del viento", "autor": "Patrick Rothfuss", "isbn": "9789560000118", "anio": 2007, "copias": "1 de 2 disponibles" },
+    { "titulo": "El retorno del rey", "autor": "J. R. R. Tolkien", "isbn": "9789560000040", "anio": 1955, "copias": "1 de 2 disponibles" },
+    { "titulo": "El último unicornio", "autor": "Peter S. Beagle", "isbn": "9789560000088", "anio": 1968, "copias": "1 de 1 disponible" },
+    { "titulo": "La comunidad del anillo", "autor": "J. R. R. Tolkien", "isbn": "9789560000026", "anio": 1954, "copias": "1 de 2 disponibles" },
+    { "titulo": "La historia interminable", "autor": "Michael Ende", "isbn": "9789560000064", "anio": 1979, "copias": "2 de 3 disponibles" },
+    { "titulo": "Las dos torres", "autor": "J. R. R. Tolkien", "isbn": "9789560000033", "anio": 1954, "copias": "1 de 2 disponibles" }
+  ],
+  "agotado": "Coraline",
+  "busqueda": { "texto": "tolkien", "resultados": 4 }
+}
