@@ -21,3 +21,9 @@ export function esFechaIso(valor) {
   const fecha = new Date(Date.UTC(anio, mes - 1, dia))
   return fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia
 }
+
+/** Una fecha 'YYYY-MM-DD' movida n días (negativo: hacia atrás). Se calcula en UTC: sin horas, el cambio de horario no corre el día. */
+export function sumarDias(fecha, dias) {
+  const [anio, mes, dia] = fecha.split('-').map(Number)
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10)
+}

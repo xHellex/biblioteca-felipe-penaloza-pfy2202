@@ -16,6 +16,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Proyecto base con los módulos heredados de S8 (B0) | 53 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Arranque con Redux (RTK Query) y Apollo (B2) | 72 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Dominio: fechas, préstamos, copias e ISBN (B3) | 113 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | API REST simulada y datos con fechas relativas (B4) | 169 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -60,6 +61,37 @@ Las reglas del caso viven en `src/dominio/`, como **funciones puras**: no leen l
 
 **El ISBN se muestra sin guiones.** Dividir un ISBN-13 en sus partes (`978-84-376-0494-7`) depende de rangos que asigna la agencia internacional del ISBN para cada país y editorial; partirlo en posiciones fijas daría guiones incorrectos. Los 13 dígitos seguidos son una forma válida de escribirlo.
 
+## API REST simulada
+
+MSW atiende la API en el navegador (Service Worker) y en Jest (Node) con **los mismos handlers** (`src/mocks/handlers/rest.js`). REST entrega los listados y los números; quién tiene cada libro y los préstamos de cada usuario llegan por GraphQL.
+
+| Ruta | Respuesta |
+| :--- | :--- |
+| `GET /api/generos` | Los géneros con su `totalLibros` |
+| `GET /api/libros?genero=…&limite=…` | `{ total, libros }`: los libros del género por título, **como máximo 10**, cada uno con `copiasTotales`, `copiasPrestadas` y `copiasDisponibles` (calculadas con `resumenCopias`). `total` cuenta todos los del género, para avisar que hay más. Sin género, 400; un género que no existe, 404 |
+| `GET /api/libros/:id` | Un libro, con los mismos campos que en la lista (404 si no existe) |
+| `GET /api/usuarios` | Los usuarios por nombre, con `prestamosSinDevolver` y `prestamosAtrasados` |
+| `GET /api/usuarios/:id` | Un usuario, con los mismos campos que en la lista (404 si no existe) |
+| `GET /api/resumen` | Los totales de la biblioteca y la `fecha` de hoy que usa el mock |
+
+**El límite de 10 lo aplica el servidor**, a partir del `limite` de la URL (`request.url`): si se piden 50, llegan 10; si falta, no es un número o es 0, también 10. Una prueba revisa que el handler lea el género y el límite de la URL que recibe.
+
+**Modo demostración:** `?simular=servidor`, `red` o `forma` en cualquier ruta provoca un 500, una falla de red o una respuesta con forma inesperada, para mostrar cada mensaje desde la interfaz.
+
+### Fechas relativas
+
+Las fechas de los préstamos **no son fijas**: con fechas fijas, el día en que se revise la app todos los préstamos saldrían atrasados. En `src/mocks/datos/biblioteca.js` cada préstamo guarda días respecto de hoy (`prestado: -20, vence: -6, devuelto: null` es "prestado hace 20 días, venció hace 6 y no ha vuelto"), y `biblioteca(ahora)` los convierte en fechas `YYYY-MM-DD` con `sumarDias` desde `hoyEnChile(ahora)`. Quién decide "ahora":
+
+| Dónde | Reloj |
+| :--- | :--- |
+| La app (`src/mocks/browser.js`) | El real del navegador |
+| Jest (`src/mocks/node.js`) | `AHORA_PRUEBAS`, el 11-12-2030 al mediodía en Chile |
+| Cypress (`cypress/support/e2e.js`) | `cy.clock` con la misma fecha (`cypress/fixtures/reloj.json`). Solo fija `Date`: los temporizadores de MSW, RTK Query y Apollo siguen reales. La prueba de humo revisa que `api/resumen` responda esa fecha, y falla si se quita `cy.clock` |
+
+Una prueba arma los datos con tres relojes distintos y comprueba que cada préstamo quede en el mismo estado.
+
+**Los datos demuestran cada requisito**, y una prueba revisa que existan con el reloj de las pruebas: Fantasía tiene 13 libros (para mostrar el límite de 10 y el aviso) y Teatro ninguno; *Cien años de soledad* tiene sus 2 copias prestadas y otros libros no tienen préstamos; María José Fuentes tiene préstamos activos, atrasados y devueltos, e Ignacio Vega ninguno; un préstamo vence hoy (sigue activo) y otros se devolvieron con atraso. Otra prueba valida los datos: ids únicos, ISBN-13 válidos y distintos (prefijo de Chile, 978-956), referencias que existen, fechas coherentes y ningún libro con más préstamos sin devolver que copias.
+
 ## Cobertura de las pruebas E2E
 
 La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la demuestra, así que se mide: qué porcentaje del código de la app (`src/`, sin el backend simulado de `src/mocks/`) ejecutan las pruebas de Cypress.
@@ -78,7 +110,7 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 - El umbral corta: con un umbral por encima del valor medido (61 % frente a 60,86 %), `nyc check-coverage` terminó con el código 1, y con el 60 % terminó con 0.
 - El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build sin instrumentar" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
 
-**Estado actual (15-12-2026, paso B1):** la cobertura E2E es del **20 %** (14 de 70 sentencias) y `npm run e2e:cobertura` todavía **no pasa el umbral**. Hoy la única prueba E2E es la de humo, y la app solo muestra la portada: los módulos heredados de S8 (`clienteRest`, `mensajes`, `urlApi`, `validacion`) ya cuentan con 0 %, pero ninguna vista los usa todavía. El porcentaje se completa con las vistas y los flujos E2E (pasos B5 a B11).
+**Estado actual (15-12-2026, paso B4):** la cobertura E2E es del **37 %** (40 de 107 sentencias) y `npm run e2e:cobertura` todavía **no pasa el umbral**. Hoy las únicas pruebas E2E son las de humo, y la app solo muestra la portada: los módulos heredados de S8 (`clienteRest`, `mensajes`, `urlApi`, `validacion`) ya cuentan con 0 %, pero ninguna vista los usa todavía. El porcentaje se completa con las vistas y los flujos E2E (pasos B5 a B11).
 
 **Por qué no se usaron los plugins habituales:**
 

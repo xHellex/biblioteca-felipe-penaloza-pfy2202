@@ -1,4 +1,4 @@
-import { esFechaIso, hoyEnChile } from './fechas.js'
+import { esFechaIso, hoyEnChile, sumarDias } from './fechas.js'
 
 // Fechas de 2030: si el código leyera la fecha del equipo en vez del reloj, las pruebas fallarían
 describe('hoyEnChile: el día de hoy en Chile, como YYYY-MM-DD, según el reloj recibido', () => {
@@ -34,5 +34,24 @@ describe('esFechaIso: una fecha sin hora, YYYY-MM-DD, que existe en el calendari
     ['null', null],
   ])('rechaza una fecha %s', (_caso, fecha) => {
     expect(esFechaIso(fecha)).toBe(false)
+  })
+})
+
+describe('sumarDias: una fecha YYYY-MM-DD movida n días (negativo: hacia atrás)', () => {
+  test.each([
+    ['2030-12-11', 0, '2030-12-11'],
+    ['2030-12-11', 14, '2030-12-25'],
+    ['2030-12-11', -20, '2030-11-21'],
+    ['2030-12-25', 10, '2031-01-04'],
+    ['2031-01-04', -10, '2030-12-25'],
+    ['2032-02-28', 1, '2032-02-29'],
+    ['2030-02-28', 1, '2030-03-01'],
+  ])('%s %+d días → %s', (fecha, dias, esperada) => {
+    expect(sumarDias(fecha, dias)).toBe(esperada)
+  })
+
+  test('cruzar el cambio de horario de Chile no corre el día (se calcula en días, sin horas)', () => {
+    expect(sumarDias('2030-04-05', 2)).toBe('2030-04-07')
+    expect(sumarDias('2030-09-06', 2)).toBe('2030-09-08')
   })
 })

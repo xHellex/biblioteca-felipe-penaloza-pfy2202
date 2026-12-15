@@ -23,3 +23,13 @@ afterEach(() => {
   espiasDeErrores.length = 0
   expect(errores, 'llamadas de la app a console.error').to.deep.equal([])
 })
+
+/*
+ * El mismo día que en Jest (src/mocks/node.js): 11-12-2030 al mediodía en Chile. Así las fechas de los
+ * préstamos (que el mock calcula desde "hoy") y los atrasos que se ven no dependen del día en que se corra.
+ * Solo se fija Date: los temporizadores siguen reales para MSW, RTK Query y Apollo. Se aplica antes de
+ * cada cy.visit (cy.clock queda instalado para las páginas que se carguen después en la prueba).
+ */
+beforeEach(() => {
+  cy.fixture('reloj.json').then(({ ahora }) => cy.clock(Date.parse(ahora), ['Date']))
+})
