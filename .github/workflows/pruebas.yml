@@ -1,8 +1,11 @@
-# Ejecuta en cada push y pull request:
-# - unitarias: lint, Jest con cobertura (umbral obligatorio del 90 %)
-# - e2e: las pruebas de Cypress en Chrome contra el build de producción, con MSW
-# - build: el build que se publica (npm run build) no lleva los contadores de la cobertura E2E
-# Los checks verdes muestran que las pruebas corren fuera del PC del autor.
+# Ejecuta en cada push y pull request. Cada prueba de Cypress corre una sola vez:
+# - unitarias: lint y Jest con cobertura (umbral obligatorio del 90 %)
+# - e2e: los 6 flujos de Cypress en Chrome sobre el build instrumentado (build:e2e) y la cobertura E2E
+#   (umbral obligatorio del 60 %), con el reporte como artefacto
+# - build: el build que se publica (npm run build), la prueba de humo sobre él, sin los contadores de
+#   la cobertura E2E y sin archivos de más de 500 kB
+# Cypress reintenta una vez una prueba fallida (cypress.config.js); la salida muestra cada intento
+# ("Attempt 2 of 2"). Ningún paso usa continue-on-error: si algo falla, el trabajo queda en rojo.
 name: Pruebas
 
 on:
@@ -31,11 +34,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: cobertura
-          path: coverage/
+          name: cobertura-unitaria
+          path: coverage/unit/
 
   e2e:
-    name: Cypress (Chrome)
+    name: Cypress, 6 flujos y cobertura E2E (Chrome)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,37 +46,53 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # Instala con npm ci (con caché del binario), compila, levanta vite preview,
-      # espera a que responda y corre cypress run en Chrome
+      # Instala con npm ci (con caché del binario), hace el build instrumentado, levanta vite preview,
+      # espera a que responda y corre los 6 flujos en Chrome (el humo corre en el trabajo build)
       - uses: cypress-io/github-action@v7
         with:
-          build: npm run build
+          build: npm run build:e2e
           start: npm run preview
           wait-on: http://localhost:4173
           browser: chrome
+          spec: cypress/e2e/0[1-6]-*.cy.js
         env:
-          # La misma zona horaria que el PC del autor. La app ya muestra las fechas y calcula la semana
-          # en hora de Chile sin depender de esto; así las capturas de los fallos muestran la misma hora
+          # La misma zona horaria que el PC del autor: así las capturas de los fallos muestran la misma hora
           TZ: America/Santiago
+      # El reporte con nyc a partir de lo que juntó Cypress; falla si baja del 60 %
+      - name: Cobertura E2E (umbral del 60 %)
+        run: npm run cobertura:e2e
+      - name: Subir el reporte de cobertura E2E
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-e2e
+          path: coverage/e2e/
       - name: Subir las capturas de los fallos
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: cypress-capturas
+          name: cypress-capturas-flujos
           path: cypress/screenshots/
           if-no-files-found: ignore
 
   build:
-    name: Build sin instrumentar
+    name: Build de producción y prueba de humo
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+      # El mismo build que se publica, con la prueba de humo en Chrome sobre él
+      - uses: cypress-io/github-action@v7
+        with:
+          build: npm run build
+          start: npm run preview
+          wait-on: http://localhost:4173
+          browser: chrome
+          spec: cypress/e2e/00-humo.cy.js
+        env:
+          TZ: America/Santiago
       # Solo npm run build:e2e instrumenta el código (vite.config.js); si __coverage__ aparece en dist/,
       # el sitio publicado llevaría los contadores de istanbul
       - name: El build no contiene __coverage__
@@ -94,3 +113,10 @@ jobs:
             fi
           done
           exit $grandes
+      - name: Subir las capturas de los fallos
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-capturas-humo
+          path: cypress/screenshots/
+          if-no-files-found: ignore

@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import process from 'node:process'
 import { defineConfig } from 'cypress'
 import libCobertura from 'istanbul-lib-coverage'
 
@@ -25,6 +26,15 @@ export default defineConfig({
       on('before:run', () => {
         mapa = libCobertura.createCoverageMap({})
         fs.rmSync(CARPETA_COBERTURA, { recursive: true, force: true })
+      })
+      // Un reintento no queda escondido: cada prueba que necesitó más de un intento deja un aviso.
+      // En GitHub Actions, "::warning" aparece en el resumen de la corrida; en el PC, en la consola
+      on('after:spec', (spec, resultados) => {
+        for (const prueba of resultados?.tests ?? []) {
+          if (prueba.attempts.length > 1) {
+            process.stdout.write(`::warning title=Reintento de Cypress::${spec.relative}: "${prueba.title.join(' > ')}" terminó en el intento ${prueba.attempts.length} (${prueba.state})\n`)
+          }
+        }
       })
       on('task', {
         juntarCobertura(json) {

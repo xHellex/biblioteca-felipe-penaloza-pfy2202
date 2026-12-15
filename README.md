@@ -146,7 +146,7 @@ Con Redux, Apollo y el handler GraphQL de MSW (que usa el paquete `graphql` comp
 | `index-*.js` (la app) | 13,89 kB | 5,79 kB |
 | Cada página | de 0,5 a 4,9 kB | |
 
-**En la CI**, un paso del trabajo de Cypress falla si algún `.js` de `dist/assets` pasa de 500 kB (Vite solo lo advierte). Probado: sin los grupos, el paso marca el archivo de 547 kB y termina con error.
+**En la CI**, un paso del trabajo "Build de producción y prueba de humo" falla si algún `.js` de `dist/assets` pasa de 500 kB (Vite solo lo advierte). Probado: sin los grupos, el paso marca el archivo de 547 kB y termina con error.
 
 ## Redux
 
@@ -314,6 +314,20 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 
 **Navegadores (15-12-2026):** los 7 archivos (8 pruebas) pasan en Chrome 158 y en Electron 150, sin reintentos (`CYPRESS_RETRIES=0`).
 
+## Integración continua (GitHub Actions)
+
+`.github/workflows/pruebas.yml` corre en cada push y pull request. **Cada prueba de Cypress corre una sola vez:**
+
+| Trabajo | Qué hace | Artefactos |
+| :--- | :--- | :--- |
+| Lint y Jest con cobertura | `npm run lint` (sin advertencias) y `npm run test:coverage` (umbral del 90 %) | `cobertura-unitaria` (`coverage/unit/`) |
+| Cypress, 6 flujos y cobertura E2E (Chrome) | `npm run build:e2e`, `vite preview` y los 6 flujos (`cypress/e2e/0[1-6]-*.cy.js`). Después, `npm run cobertura:e2e`: el reporte y el umbral del 60 % | `cobertura-e2e` (`coverage/e2e/`); las capturas, si algo falla |
+| Build de producción y prueba de humo | `npm run build`, la prueba de humo sobre ese build (el que se publica), y dos comprobaciones: sin `__coverage__` y ningún `.js` de más de 500 kB | Las capturas, si algo falla |
+
+- **Un reintento, visible.** Cypress reintenta una vez una prueba fallida (`retries.runMode: 1`), por si la máquina de GitHub tiene un momento lento. La salida muestra cada intento ("Attempt 1 of 2") y, además, `cypress.config.js` deja un aviso de GitHub (`::warning`) por cada prueba que necesitó más de un intento: queda en el resumen de la corrida aunque termine en verde. Se probó con una prueba temporal que fallaba a propósito en el primer intento.
+- **Ningún paso usa `continue-on-error`:** si algo falla, el trabajo queda en rojo. Los artefactos se suben con `if: always()`, para poder revisar el reporte también cuando el umbral corta.
+- Localmente, `npm run e2e:cobertura` corre además la prueba de humo; da la misma cobertura que los 6 flujos solos (91,72 % de sentencias con los 6 flujos, comprobado el 15-12-2026).
+
 ## Cobertura de las pruebas E2E
 
 La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la demuestra, así que se mide: qué porcentaje del código de la app (`src/`, sin el backend simulado de `src/mocks/`) ejecutan las pruebas de Cypress.
@@ -330,7 +344,7 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 
 - Con un archivo temporal que nada importaba, el reporte lo mostró con 0 % y el porcentaje total bajó; al borrarlo, desapareció del reporte. En B1 fue un `.js`; en B11, un componente `.jsx`, después de corregir el script.
 - El umbral corta: con un umbral por encima del valor medido (61 % frente a 60,86 %), `nyc check-coverage` terminó con el código 1, y con el 60 % terminó con 0.
-- El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build sin instrumentar" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
+- El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build de producción y prueba de humo" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
 
 **Resultado (15-12-2026, paso B11):** con la prueba de humo y los 6 flujos, `npm run e2e:cobertura` pasa el umbral:
 
