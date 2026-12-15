@@ -1,11 +1,9 @@
-import { gql } from '@apollo/client'
-import { graphql, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { servidor } from '../mocks/node.js'
 import { crearClienteApollo } from './cliente.js'
+import { PRESTATARIOS_DE_LIBRO } from './operaciones.js'
 
-// Una consulta solo para estas pruebas: las de la biblioteca se agregan en B6
-const CONSULTA = gql`query Prueba { saludo }`
-const responde = () => servidor.use(graphql.query('Prueba', () => HttpResponse.json({ data: { saludo: 'hola' } })))
+const consulta = { query: PRESTATARIOS_DE_LIBRO, variables: { id: 'tala' } }
 
 describe('crearClienteApollo', () => {
   test('crea un cliente nuevo con su propia caché cada vez que se llama', () => {
@@ -17,17 +15,14 @@ describe('crearClienteApollo', () => {
   })
 
   test('consulta en la URL de la API, que responde MSW', async () => {
-    responde()
+    const { data } = await crearClienteApollo().query(consulta)
 
-    const { data } = await crearClienteApollo().query({ query: CONSULTA })
-
-    expect(data.saludo).toBe('hola')
+    expect(data.libro).toMatchObject({ __typename: 'Libro', id: 'tala', titulo: 'Tala' })
   })
 
   test('por qué un cliente nuevo por prueba: un cliente usado responde desde su caché, sin pedir nada', async () => {
-    responde()
     const usado = crearClienteApollo()
-    await usado.query({ query: CONSULTA })
+    await usado.query(consulta)
 
     // Desde aquí el servicio falla y se cuentan las peticiones
     let peticiones = 0
@@ -36,10 +31,10 @@ describe('crearClienteApollo', () => {
       return HttpResponse.error()
     }))
 
-    expect((await usado.query({ query: CONSULTA })).data.saludo).toBe('hola')
+    expect((await usado.query(consulta)).data.libro.id).toBe('tala')
     expect(peticiones).toBe(0)
 
-    await expect(crearClienteApollo().query({ query: CONSULTA })).rejects.toThrow()
+    await expect(crearClienteApollo().query(consulta)).rejects.toThrow()
     expect(peticiones).toBe(1)
   })
 })

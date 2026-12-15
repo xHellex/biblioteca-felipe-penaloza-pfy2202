@@ -1,0 +1,64 @@
+import { useQuery } from '@apollo/client/react'
+import { useEffect, useMemo } from 'react'
+import { traducirErrorGraphql } from '../graphql/errores.js'
+import { interpretarLibroConPrestatarios, interpretarUsuarioConPrestamos } from '../graphql/interpretar.js'
+import { PRESTAMOS_DE_USUARIO, PRESTATARIOS_DE_LIBRO } from '../graphql/operaciones.js'
+import { registrarErrorApi } from '../services/mensajes.js'
+
+/**
+ * Una consulta GraphQL con los estados de la interfaz: { datos, error, cargando, actualizando, recargar }.
+ * El error ya viene traducido a la tabla de mensajes (los mismos tipos que REST) y se registra una vez.
+ * interpretar valida la respuesta; tiene que ser una función estable (definida fuera del componente).
+ */
+function useConsultaGraphql(consulta, { variables, simular, interpretar, contexto }) {
+  const simularError = simular === 'graphql'
+  const { data, loading, error, refetch } = useQuery(consulta, {
+    // Activar el modo demostración con los datos a la vista no remonta el componente, y Apollo no vuelve
+    // a pedir si solo cambian context y fetchPolicy: la variable simular hace que sea otra consulta.
+    // La consulta no la declara, así que no cambia dónde guarda Apollo los datos en su caché.
+    variables: simularError ? { ...variables, simular } : variables,
+    // Modo demostración (solución de S8): el mock responde un error GraphQL al ver este encabezado.
+    // network-only para que la caché no tape el error simulado con datos guardados.
+    context: simularError ? { headers: { 'x-simular': 'graphql' } } : undefined,
+    fetchPolicy: simularError ? 'network-only' : 'cache-first',
+  })
+
+  const { datos, errorApi } = useMemo(() => {
+    if (error) return { datos: null, errorApi: traducirErrorGraphql(error) }
+    if (!data) return { datos: null, errorApi: null }
+    try {
+      return { datos: interpretar(data), errorApi: null }
+    } catch (errorForma) {
+      return { datos: null, errorApi: errorForma }
+    }
+  }, [data, error, interpretar])
+
+  // Cada error nuevo (el primero y el de cada Reintentar que vuelve a fallar) queda registrado una vez
+  useEffect(() => {
+    if (errorApi) registrarErrorApi(contexto, errorApi)
+  }, [errorApi, contexto])
+
+  return {
+    datos,
+    error: loading ? null : errorApi,
+    cargando: loading && !datos,
+    actualizando: loading && Boolean(datos),
+    // Apollo 4 maneja el rechazo de refetch y el error llega por `error`: la promesa no se devuelve
+    recargar: () => {
+      refetch()
+    },
+  }
+}
+
+const delUsuario = (data) => interpretarUsuarioConPrestamos(data.usuario)
+const delLibro = (data) => interpretarLibroConPrestatarios(data.libro)
+
+/** RF1: un usuario con sus préstamos (título, autor, ISBN y fechas), por GraphQL. */
+export const usePrestamosDeUsuario = (id, { simular } = {}) => useConsultaGraphql(PRESTAMOS_DE_USUARIO, {
+  variables: { id }, simular, interpretar: delUsuario, contexto: 'Cargar los préstamos del usuario',
+})
+
+/** RF2: las copias de un libro y quién las tiene, por GraphQL. */
+export const usePrestatariosDeLibro = (id, { simular } = {}) => useConsultaGraphql(PRESTATARIOS_DE_LIBRO, {
+  variables: { id }, simular, interpretar: delLibro, contexto: 'Cargar quién tiene el libro',
+})

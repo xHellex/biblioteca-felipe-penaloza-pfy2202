@@ -18,6 +18,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Dominio: fechas, préstamos, copias e ISBN (B3) | 113 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | API REST simulada y datos con fechas relativas (B4) | 169 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 240 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | API GraphQL simulada, Apollo y modo demostración (B6) | 307 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -128,6 +129,30 @@ Las fechas de los préstamos **no son fijas**: con fechas fijas, el día en que 
 Una prueba arma los datos con tres relojes distintos y comprueba que cada préstamo quede en el mismo estado.
 
 **Los datos demuestran cada requisito**, y una prueba revisa que existan con el reloj de las pruebas: Fantasía tiene 13 libros (para mostrar el límite de 10 y el aviso) y Teatro ninguno; *Cien años de soledad* tiene sus 2 copias prestadas y otros libros no tienen préstamos; María José Fuentes tiene préstamos activos, atrasados y devueltos, e Ignacio Vega ninguno; un préstamo vence hoy (sigue activo) y otros se devolvieron con atraso. Otra prueba valida los datos: ids únicos, ISBN-13 válidos y distintos (prefijo de Chile, 978-956), referencias que existen, fechas coherentes y ningún libro con más préstamos sin devolver que copias.
+
+## API GraphQL simulada y Apollo
+
+GraphQL entrega **los datos relacionados**, que en REST pedirían varias peticiones. Los handlers (`src/mocks/handlers/graphql.js`) usan los mismos datos y el mismo reloj que REST.
+
+| Consulta | Respuesta |
+| :--- | :--- |
+| `PrestamosDeUsuario(id)` | RF1: el usuario con sus préstamos, del más reciente al más antiguo. Cada préstamo trae su `estado`, sus fechas y el libro (título, autor e ISBN) |
+| `PrestatariosDeLibro(id)` | RF2: el libro con sus copias y `prestamosActivos`, quién tiene cada copia prestada, del que vence primero al último |
+
+- **Las mismas reglas que REST:** las copias salen de `resumenCopias` y el estado de cada préstamo de `estadoPrestamo`, con el reloj del mock. La prueba cruzada lo comprueba libro por libro: las copias son iguales en REST y en GraphQL, cada prestatario está entre los préstamos sin devolver de ese libro, con sus fechas y su estado, y los contadores de cada usuario en REST coinciden con sus préstamos en GraphQL.
+- **Un inexistente es `null`**, con un 200 (GraphQL no responde 404). `interpretar.js` lo traduce a `no-encontrado`, sin Reintentar.
+- **`__typename` e `id` en cada objeto**, porque Apollo normaliza su caché por `Tipo:id`. Una prueba recorre las respuestas de todos los usuarios y todos los libros y comprueba que cada objeto tiene `__typename` e `id`, y que el mismo `Tipo:id` trae siempre los mismos valores (dos copias del mismo registro no pueden contradecirse en la caché). Otra comprueba que los datos tienen `id` únicos dentro de cada tipo.
+- **Validación:** `interpretarUsuarioConPrestamos` e `interpretarLibroConPrestatarios` revisan la forma con las mismas reglas que REST: fechas sin hora, ISBN-13, tipo de usuario, que un préstamo esté `devuelto` si y solo si tiene fecha de devolución, y que las copias prestadas sean tantas como los prestatarios. Una forma inesperada es un error de tipo `respuesta`.
+- **Errores:** `errores.js` (heredado de S8 con sus pruebas) traduce los errores de Apollo a la tabla de mensajes. Cada error nuevo se registra una sola vez.
+- **Un cliente Apollo nuevo por prueba** (`test/envoltorio.jsx`). Una prueba muestra por qué: un cliente ya usado responde desde su caché, sin pedir nada.
+
+Los hooks `usePrestamosDeUsuario(id, { simular })` y `usePrestatariosDeLibro(id, { simular })` devuelven `{ datos, error, cargando, actualizando, recargar }`, igual que en S8.
+
+### Modo demostración en Apollo
+
+Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabezado `x-simular: graphql` y el mock responde con `errors`; además usa `fetchPolicy: 'network-only'`, para que la caché no tape el error simulado con datos guardados. La prueba está desde el inicio: con el usuario ya en la caché, montar la vista en modo demostración igual pide y muestra el error.
+
+**Lo que agregó B6:** una prueba nueva encontró un caso que S8 no cubría. Si el modo demostración se activa con los datos ya a la vista, el componente no se vuelve a montar, y Apollo no pide de nuevo cuando solo cambian `context` y `fetchPolicy`, así que seguía mostrando los datos guardados. Ahora, en modo demostración, el hook agrega la variable `simular`, que convierte la petición en otra consulta. Como la consulta no la declara, no cambia dónde guarda Apollo los datos en su caché, y al quitar el modo demostración vuelven los datos guardados sin otra petición.
 
 ## Cobertura de las pruebas E2E
 

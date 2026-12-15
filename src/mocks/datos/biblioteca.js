@@ -92,7 +92,7 @@ const PRESTAMOS = [
   { id: 'p-06', libroId: 'la-comunidad-del-anillo', usuarioId: 'u-02', prestado: -14, vence: 0, devuelto: null },
   { id: 'p-07', libroId: 'el-nombre-del-viento', usuarioId: 'u-02', prestado: -13, vence: 1, devuelto: null },
   { id: 'p-08', libroId: 'fahrenheit-451', usuarioId: 'u-03', prestado: -18, vence: -4, devuelto: null },
-  { id: 'p-09', libroId: 'el-hobbit', usuarioId: 'u-03', prestado: -3, vence: 11, devuelto: null },
+  { id: 'p-09', libroId: 'el-hobbit', usuarioId: 'u-03', prestado: -12, vence: 2, devuelto: null },
   { id: 'p-10', libroId: 'alicia-en-el-pais-de-las-maravillas', usuarioId: 'u-03', prestado: -50, vence: -36, devuelto: -37 },
   { id: 'p-11', libroId: 'veinte-poemas-de-amor-y-una-cancion-desesperada', usuarioId: 'u-04', prestado: -7, vence: 7, devuelto: null },
   { id: 'p-12', libroId: 'desolacion', usuarioId: 'u-04', prestado: -30, vence: -16, devuelto: -17 },

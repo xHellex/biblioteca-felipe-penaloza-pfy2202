@@ -20,7 +20,7 @@ function crearEsquema(descripcion, esValido) {
   }
 }
 
-const TIPOS_USUARIO = new Set(['estudiante', 'docente', 'comunidad'])
+export const TIPOS_USUARIO = new Set(['estudiante', 'docente', 'comunidad'])
 const LIBROS_POR_GENERO = 10
 
 const esGenero = (genero) => esTexto(genero?.id) && esTexto(genero.nombre) && esEnteroNoNegativo(genero.totalLibros)
