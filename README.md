@@ -22,6 +22,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Componentes con Tailwind (B7) | 360 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Páginas, rutas con carga diferida y escenarios de carga (B8) | 404 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | El género del libro en la API: insignia y "Volver al catálogo" (B8) | 408 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Inicio con el resumen de la biblioteca (B9) | 414 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -89,7 +90,7 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 
 | Ruta | Página | Datos |
 | :--- | :--- | :--- |
-| `/` | Inicio | Sin peticiones: enlaces al catálogo y a las personas |
+| `/` | Inicio | Los accesos al catálogo y a las personas, y el resumen de la biblioteca por REST (`/api/resumen`): libros, copias, prestadas, atrasadas y personas, a la fecha de hoy en Chile |
 | `/libros?genero=` | Catálogo (RF2) | REST: los géneros y hasta 10 libros del género, con sus copias |
 | `/libros/:id` | Libro (RF2) | El encabezado viene de la tarjeta (`location.state`) o de REST, con su género como insignia; quién lo tiene, de GraphQL |
 | `/usuarios` | Personas registradas (RF1) | REST: cada persona con sus préstamos sin devolver y atrasados |
@@ -99,6 +100,7 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 - **Plantilla común** (`PlantillaSitio`): salto al contenido, menú "Principal" con la página actual marcada (`aria-current`), aviso del modo demostración con el enlace para salir (conserva los demás parámetros), la página y el pie.
 - **Carga diferida:** cada página es un archivo aparte (`React.lazy`). El `Suspense` está **dentro de la plantilla**, alrededor del `<Outlet>`: mientras llega la página, la cabecera y el menú ya se ven, con el aviso "Cargando página…".
 - **Rutas accesibles:** cada página pone el título de la pestaña ("El hobbit · Lecturas para Todos"). Al navegar, el foco va al `<h1>` de la página nueva; en la primera carga no se mueve. Lo hace el título al montarse (`TituloPagina`), porque con la carga diferida la página puede llegar después del cambio de ruta.
+- **El resumen del inicio** carga y falla aparte: mientras llega, "Cargando resumen…", y los accesos ya se pueden usar; si falla, el mensaje queda en su lugar con Reintentar. Si falla una nueva petición, no quedan a la vista los totales anteriores, porque podrían no ser los de hoy. Al volver al inicio, sale de la caché, sin pedir de nuevo.
 - **Cada parte falla por separado:** si GraphQL no responde, el libro muestra su encabezado y el error solo en "Quién tiene el libro"; si REST falla, los prestatarios siguen visibles.
 - **El modo demostración** (`?simular=`) llega a cada API solo con lo que ella sabe simular: `servidor`, `red` y `forma` a REST, y `graphql` a GraphQL.
 - **"Volver al catálogo" lleva al género del libro** (`/libros?genero=<generoId>`), con el `generoId` que trae el propio libro, no con el de Redux. Así funciona también después de una recarga (F5), cuando Redux empieza vacío: `location.state` sobrevive y trae el libro con su género. El nombre de la insignia sale de la lista de géneros, que está en la caché de RTK Query si se llegó desde el catálogo. El menú "Catálogo" sí sigue a Redux: lleva al último género elegido, o al catálogo sin género después de recargar.
