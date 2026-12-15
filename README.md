@@ -14,6 +14,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | Fecha | Paso | Pruebas de Jest | Stmts | Branch | Funcs | Lines | Umbral |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
 | 15-12-2026 | Proyecto base con los módulos heredados de S8 (B0) | 53 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Arranque con Redux (RTK Query) y Apollo (B2) | 72 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -32,6 +33,15 @@ npm run e2e:cobertura   # Cypress con el build instrumentado: cobertura E2E (umb
 ```
 
 Los reportes HTML quedan en `coverage/unit/index.html` (Jest) y `coverage/e2e/index.html` (Cypress).
+
+## Arranque y proveedores
+
+`src/main.jsx` solo llama a `iniciarAplicacion()` (`src/arranque.jsx`, heredado de S8 con sus pruebas): primero inicia la API simulada (MSW) y después muestra la app; si no puede, muestra `FallaArranque`, sin términos técnicos.
+
+`App.jsx` separa **los proveedores** de lo que se muestra, para que las pruebas monten las vistas con los suyos:
+
+- **`Proveedores`**: el store de Redux (`crearStore`), el cliente Apollo (`crearClienteApollo`) y `BrowserRouter` en la ruta base del sitio. Cada uno se crea una vez por sesión; las pruebas crean uno nuevo por prueba, para que la caché de una no responda en la siguiente.
+- **El store** (`src/store/`) tiene la caché de **RTK Query** para toda la API REST. Su `baseQueryRest` usa el cliente heredado (`obtenerJSON`), así que cada falla llega con el mismo tipo de la tabla de mensajes (`servidor`, `red`, `no-encontrado`, `sin-servicio`, incluido un 200 en HTML, o `respuesta`), registrada una sola vez en la consola de desarrollo. El error se guarda como un objeto simple, porque Redux exige datos serializables. Una petición cancelada (al salir de una vista) devuelve el tipo `cancelada` y no se registra como falla.
 
 ## Cobertura de las pruebas E2E
 
