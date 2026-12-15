@@ -21,6 +21,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | API GraphQL simulada, Apollo y modo demostración (B6) | 307 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Componentes con Tailwind (B7) | 360 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Páginas, rutas con carga diferida y escenarios de carga (B8) | 404 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | El género del libro en la API: insignia y "Volver al catálogo" (B8) | 408 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -90,7 +91,7 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 | :--- | :--- | :--- |
 | `/` | Inicio | Sin peticiones: enlaces al catálogo y a las personas |
 | `/libros?genero=` | Catálogo (RF2) | REST: los géneros y hasta 10 libros del género, con sus copias |
-| `/libros/:id` | Libro (RF2) | El encabezado viene de la tarjeta (`location.state`) o de REST; quién lo tiene, de GraphQL |
+| `/libros/:id` | Libro (RF2) | El encabezado viene de la tarjeta (`location.state`) o de REST, con su género como insignia; quién lo tiene, de GraphQL |
 | `/usuarios` | Personas registradas (RF1) | REST: cada persona con sus préstamos sin devolver y atrasados |
 | `/usuarios/:id` | Persona (RF1) | El encabezado viene de la lista o de REST; sus préstamos, de GraphQL, filtrables por estado (Redux) |
 | Cualquier otra | Página no encontrada | Enlace al inicio |
@@ -100,7 +101,7 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 - **Rutas accesibles:** cada página pone el título de la pestaña ("El hobbit · Lecturas para Todos"). Al navegar, el foco va al `<h1>` de la página nueva; en la primera carga no se mueve. Lo hace el título al montarse (`TituloPagina`), porque con la carga diferida la página puede llegar después del cambio de ruta.
 - **Cada parte falla por separado:** si GraphQL no responde, el libro muestra su encabezado y el error solo en "Quién tiene el libro"; si REST falla, los prestatarios siguen visibles.
 - **El modo demostración** (`?simular=`) llega a cada API solo con lo que ella sabe simular: `servidor`, `red` y `forma` a REST, y `graphql` a GraphQL.
-- **Después de una recarga** (F5), Redux empieza vacío: el menú "Catálogo" y "Volver al catálogo" llevan al catálogo sin género elegido. La página del libro sigue sin pedir su encabezado, porque `location.state` sobrevive a la recarga.
+- **"Volver al catálogo" lleva al género del libro** (`/libros?genero=<generoId>`), con el `generoId` que trae el propio libro, no con el de Redux. Así funciona también después de una recarga (F5), cuando Redux empieza vacío: `location.state` sobrevive y trae el libro con su género. El nombre de la insignia sale de la lista de géneros, que está en la caché de RTK Query si se llegó desde el catálogo. El menú "Catálogo" sí sigue a Redux: lleva al último género elegido, o al catálogo sin género después de recargar.
 
 ### Tabla de escenarios de carga
 
@@ -112,9 +113,10 @@ Cada fila es una prueba de `src/pages/escenarios.test.jsx`, escrita antes que la
 | Cambiar de género con libros a la vista | Las tarjetas anteriores con "Actualizando…" | 1 | 0 |
 | Volver a un género ya visto | Las tarjetas al instante, sin indicador (caché de RTK Query) | 0 | 0 |
 | Abrir un libro desde el catálogo | El título al instante; esqueleto y "Cargando préstamos…" en los prestatarios | 0 | 1 |
-| Recargar un libro al que se llegó desde el catálogo | El título al instante (`location.state`) | 0 | 1 |
-| Un `state` de otro libro o de otra persona | Se ignora: el encabezado se pide a la API | 1 | 1 |
-| Abrir un libro por enlace directo | "Cargando libro…" en el título; las dos partes cargan por separado | 1 | 1 |
+| Recargar un libro al que se llegó desde el catálogo | El título al instante (`location.state`); la lista de géneros se pide para el nombre de la insignia | 1 | 1 |
+| Un `state` de otro libro | Se ignora: el libro y los géneros se piden a la API | 2 | 1 |
+| Un `state` de otra persona | Se ignora: el encabezado se pide a la API | 1 | 1 |
+| Abrir un libro por enlace directo | "Cargando libro…" en el título; las dos partes cargan por separado (REST: el libro y los géneros) | 2 | 1 |
 | Volver a un libro ya visitado | Todo al instante, desde las dos cachés | 0 | 0 |
 | Abrir una persona desde la lista | El nombre al instante y sus 4 préstamos | 0 | 1 |
 | Reintentar tras un error en la primera carga | "Cargando libros…" en lugar del mensaje; después los libros | 1 | 0 |
@@ -184,8 +186,8 @@ MSW atiende la API en el navegador (Service Worker) y en Jest (Node) con **los m
 | Ruta | Respuesta |
 | :--- | :--- |
 | `GET /api/generos` | Los géneros con su `totalLibros` |
-| `GET /api/libros?genero=…&limite=…` | `{ total, libros }`: los libros del género por título, **como máximo 10**, cada uno con `copiasTotales`, `copiasPrestadas` y `copiasDisponibles` (calculadas con `resumenCopias`). `total` cuenta todos los del género, para avisar que hay más. Sin género, 400; un género que no existe, 404 |
-| `GET /api/libros/:id` | Un libro, con los mismos campos que en la lista (404 si no existe) |
+| `GET /api/libros?genero=…&limite=…` | `{ total, libros }`: los libros del género por título, **como máximo 10**, cada uno con su `generoId` y con `copiasTotales`, `copiasPrestadas` y `copiasDisponibles` (calculadas con `resumenCopias`). `total` cuenta todos los del género, para avisar que hay más. Sin género, 400; un género que no existe, 404 |
+| `GET /api/libros/:id` | Un libro, con los mismos campos que en la lista, incluido su `generoId` (404 si no existe). Una prueba recorre todos los libros y comprueba que su `generoId` existe en `/api/generos` |
 | `GET /api/usuarios` | Los usuarios por nombre, con `prestamosSinDevolver` y `prestamosAtrasados` |
 | `GET /api/usuarios/:id` | Un usuario, con los mismos campos que en la lista (404 si no existe) |
 | `GET /api/resumen` | Los totales de la biblioteca y la `fecha` de hoy que usa el mock |

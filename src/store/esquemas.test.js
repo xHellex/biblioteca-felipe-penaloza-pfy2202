@@ -5,7 +5,7 @@ import {
 } from './esquemas.js'
 
 const genero = { id: 'fantasia', nombre: 'Fantasía', totalLibros: 13 }
-const libro = { id: 'el-hobbit', titulo: 'El hobbit', autor: 'J. R. R. Tolkien', isbn: '9789560000019', anio: 1937, copiasTotales: 3, copiasPrestadas: 2, copiasDisponibles: 1 }
+const libro = { id: 'el-hobbit', generoId: 'fantasia', titulo: 'El hobbit', autor: 'J. R. R. Tolkien', isbn: '9789560000019', anio: 1937, copiasTotales: 3, copiasPrestadas: 2, copiasDisponibles: 1 }
 const usuario = { id: 'u-01', nombre: 'María José Fuentes', tipo: 'estudiante', prestamosSinDevolver: 2, prestamosAtrasados: 1 }
 const resumen = { fecha: '2030-12-11', totalLibros: 40, totalCopias: 81, copiasPrestadas: 24, prestamosAtrasados: 7, totalUsuarios: 12 }
 
@@ -52,9 +52,9 @@ describe('qué forma acepta cada uno', () => {
     }
   })
 
-  test('un libro: textos, un ISBN-13 válido y copias enteras (al menos una en total)', () => {
+  test('un libro: textos (incluido su género), un ISBN-13 válido y copias enteras (al menos una en total)', () => {
     expect(validar(esquemaLibro, libro).value).toBe(libro)
-    for (const cambio of [{ titulo: '' }, { autor: undefined }, { isbn: '9789560000010' }, { isbn: '956000001' }, { anio: '1937' }, { copiasTotales: 0 }, { copiasPrestadas: -1 }, { copiasDisponibles: '1' }]) {
+    for (const cambio of [{ generoId: '' }, { generoId: undefined }, { generoId: 3 }, { titulo: '' }, { autor: undefined }, { isbn: '9789560000010' }, { isbn: '956000001' }, { anio: '1937' }, { copiasTotales: 0 }, { copiasPrestadas: -1 }, { copiasDisponibles: '1' }]) {
       esFalla(validar(esquemaLibro, { ...libro, ...cambio }))
     }
   })

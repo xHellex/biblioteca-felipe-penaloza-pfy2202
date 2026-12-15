@@ -24,7 +24,7 @@ export const TIPOS_USUARIO = new Set(['estudiante', 'docente', 'comunidad'])
 const LIBROS_POR_GENERO = 10
 
 const esGenero = (genero) => esTexto(genero?.id) && esTexto(genero.nombre) && esEnteroNoNegativo(genero.totalLibros)
-const esLibro = (libro) => esTexto(libro?.id) && esTexto(libro.titulo) && esTexto(libro.autor) && esIsbn13(libro.isbn)
+const esLibro = (libro) => esTexto(libro?.id) && esTexto(libro.generoId) && esTexto(libro.titulo) && esTexto(libro.autor) && esIsbn13(libro.isbn)
   && Number.isInteger(libro.anio) && esEnteroPositivo(libro.copiasTotales)
   && esEnteroNoNegativo(libro.copiasPrestadas) && esEnteroNoNegativo(libro.copiasDisponibles)
 const esUsuario = (usuario) => esTexto(usuario?.id) && esTexto(usuario.nombre) && TIPOS_USUARIO.has(usuario.tipo)

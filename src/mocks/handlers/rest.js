@@ -34,10 +34,14 @@ function limiteDe(url) {
   return pedido > 0 ? Math.min(pedido, LIMITE_LIBROS) : LIMITE_LIBROS
 }
 
-/** Un libro como lo entrega REST: sus datos y sus copias, sin los préstamos ni los usuarios (son de GraphQL). */
-function libroConCopias({ id, titulo, autor, isbn, anio, copiasTotales }, prestamos) {
+/**
+ * Un libro como lo entrega REST: sus datos, su género y sus copias, sin los préstamos ni los usuarios
+ * (son de GraphQL). Igual en la lista y en el detalle: la tarjeta del catálogo pasa este mismo objeto
+ * a la página del libro (location.state), que con él arma "Volver al catálogo" también tras recargar.
+ */
+function libroConCopias({ id, generoId, titulo, autor, isbn, anio, copiasTotales }, prestamos) {
   const suyos = prestamos.filter((prestamo) => prestamo.libroId === id)
-  return { id, titulo, autor, isbn, anio, ...resumenCopias(copiasTotales, suyos) }
+  return { id, generoId, titulo, autor, isbn, anio, ...resumenCopias(copiasTotales, suyos) }
 }
 
 /** Un usuario como lo entrega REST: cuántos libros tiene sin devolver y cuántos están atrasados. */

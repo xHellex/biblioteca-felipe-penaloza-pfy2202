@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { graphql, http, HttpResponse } from 'msw'
 import { contarPeticiones } from '../../test/escuchas.js'
-import { renderizarApp } from '../../test/renderizar.jsx'
+import { renderizarApp, ubicacionActual } from '../../test/renderizar.jsx'
 import { biblioteca } from '../mocks/datos/biblioteca.js'
 import { AHORA_PRUEBAS, servidor } from '../mocks/node.js'
+import { generoElegido } from '../store/filtrosSlice.js'
 
 /*
  * Tabla de escenarios de carga (README, feedback de S4): una prueba por fila. Cada una comprueba lo
@@ -87,25 +88,56 @@ describe('escenarios de carga', () => {
     expect(peticiones).toEqual({ rest: 0, graphql: 1 })
   })
 
-  test('recargar un libro al que se llegó desde el catálogo: location.state sigue ahí (0 REST + 1 GraphQL)', async () => {
+  test('recargar un libro al que se llegó desde el catálogo: location.state sigue ahí; el nombre del género se pide (1 REST + 1 GraphQL)', async () => {
     const peticiones = contarPeticiones()
     const hobbit = datos.libros.find((libro) => libro.id === 'el-hobbit')
     // Una recarga: la entrada del historial conserva su state; el store y Apollo empiezan vacíos
     renderizarApp({ pathname: '/libros/el-hobbit', state: { libro: hobbit } })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'El hobbit' })).toBeInTheDocument()
+    expect(await within(encabezado()).findByText('Fantasía')).toBeVisible()
     expect(await within(prestatarios()).findAllByTestId('fila-prestatario')).toHaveLength(2)
-    expect(peticiones).toEqual({ rest: 0, graphql: 1 })
+    expect(peticiones).toEqual({ rest: 1, graphql: 1 })
   })
 
-  test('un state de otro libro no se usa: el encabezado se pide a la API (1 REST + 1 GraphQL)', async () => {
+  test('después de recargar, "Volver al catálogo" lleva al género del libro, sin depender de Redux', async () => {
+    const hobbit = datos.libros.find((libro) => libro.id === 'el-hobbit')
+    const { usuario, store } = renderizarApp({ pathname: '/libros/el-hobbit', state: { libro: hobbit } })
+    await screen.findByRole('heading', { level: 1, name: 'El hobbit' })
+    expect(store.getState().filtros.generoId).toBeNull()
+
+    await usuario.click(screen.getByRole('link', { name: 'Volver al catálogo' }))
+    await waitFor(() => expect(tarjetas()).toHaveLength(10))
+    expect(ubicacionActual()).toBe('/libros?genero=fantasia')
+    expect(screen.getByRole('combobox', { name: 'Género' })).toHaveValue('fantasia')
+  })
+
+  test('cada libro muestra su propio género: Cien años de soledad es de Novela', async () => {
+    renderizarApp('/libros/cien-anios-de-soledad')
+
+    expect(await within(encabezado()).findByText('Novela')).toBeVisible()
+    expect(within(encabezado()).queryByText('Fantasía')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver al catálogo' })).toHaveAttribute('href', '/libros?genero=novela')
+  })
+
+  test('"Volver al catálogo" usa el género del libro aunque Redux tenga otro; el menú sigue a Redux', async () => {
+    const { store } = renderizarApp('/libros/el-hobbit')
+    await screen.findByRole('heading', { level: 1, name: 'El hobbit' })
+
+    act(() => store.dispatch(generoElegido('poesia')))
+    expect(screen.getByRole('link', { name: 'Volver al catálogo' })).toHaveAttribute('href', '/libros?genero=fantasia')
+    expect(screen.getByRole('link', { name: 'Catálogo' })).toHaveAttribute('href', '/libros?genero=poesia')
+  })
+
+  test('un state de otro libro no se usa: el encabezado y los géneros se piden a la API (2 REST + 1 GraphQL)', async () => {
     const peticiones = contarPeticiones()
     const otro = datos.libros.find((libro) => libro.id === 'momo')
     renderizarApp({ pathname: '/libros/el-hobbit', state: { libro: otro } })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'El hobbit' })).toBeInTheDocument()
     await within(prestatarios()).findAllByTestId('fila-prestatario')
-    expect(peticiones).toEqual({ rest: 1, graphql: 1 })
+    expect(await within(encabezado()).findByText('Fantasía')).toBeVisible()
+    expect(peticiones).toEqual({ rest: 2, graphql: 1 })
   })
 
   test('un state de otra persona no se usa: el encabezado se pide a la API (1 REST + 1 GraphQL)', async () => {
@@ -119,14 +151,16 @@ describe('escenarios de carga', () => {
     expect(peticiones).toEqual({ rest: 1, graphql: 1 })
   })
 
-  test('abrir un libro por enlace directo: "Cargando libro…" y las dos partes cargan por separado (1 REST + 1 GraphQL)', async () => {
+  test('abrir un libro por enlace directo: "Cargando libro…" y las dos partes cargan por separado (2 REST, el libro y los géneros, + 1 GraphQL)', async () => {
     const peticiones = contarPeticiones()
     renderizarApp('/libros/el-hobbit')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cargando libro…' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: 'El hobbit' })).toBeInTheDocument()
     expect(await within(prestatarios()).findAllByTestId('fila-prestatario')).toHaveLength(2)
-    expect(peticiones).toEqual({ rest: 1, graphql: 1 })
+    expect(await within(encabezado()).findByText('Fantasía')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Volver al catálogo' })).toHaveAttribute('href', '/libros?genero=fantasia')
+    expect(peticiones).toEqual({ rest: 2, graphql: 1 })
   })
 
   test('volver a un libro ya visitado: todo al instante, sin indicador (0 peticiones, caché de Apollo)', async () => {

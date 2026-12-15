@@ -54,11 +54,11 @@ describe('GET /api/libros?genero=…&limite=…: el límite lo aplica el servido
     expect(urls.map((url) => Object.fromEntries(url.searchParams))).toEqual([{ genero: 'poesia', limite: '4' }])
   })
 
-  test('cada libro trae sus datos y sus copias, calculadas con resumenCopias; nunca los préstamos ni los usuarios (son de GraphQL)', async () => {
+  test('cada libro trae sus datos, su género y sus copias, calculadas con resumenCopias; nunca los préstamos ni los usuarios (son de GraphQL)', async () => {
     const { cuerpo } = await pedir('api/libros?genero=novela&limite=10')
 
     for (const libro of cuerpo.libros) {
-      expect(Object.keys(libro).sort()).toEqual(['anio', 'autor', 'copiasDisponibles', 'copiasPrestadas', 'copiasTotales', 'id', 'isbn', 'titulo'])
+      expect(Object.keys(libro).sort()).toEqual(['anio', 'autor', 'copiasDisponibles', 'copiasPrestadas', 'copiasTotales', 'generoId', 'id', 'isbn', 'titulo'])
       const original = datos.libros.find((l) => l.id === libro.id)
       expect(libro).toMatchObject(resumenCopias(original.copiasTotales, datos.prestamos.filter((p) => p.libroId === libro.id)))
     }
@@ -104,6 +104,17 @@ describe('el detalle de un libro o de un usuario (para el encabezado con un enla
 
     expect(status).toBe(200)
     expect(cuerpo).toEqual(lista.libros.find((libro) => libro.id === 'cien-anios-de-soledad'))
+  })
+
+  test('GET /api/libros/:id trae el género del libro, y todo generoId del mock existe en /api/generos', async () => {
+    const { cuerpo: generos } = await pedir('api/generos')
+    const idsGeneros = new Set(generos.map((genero) => genero.id))
+
+    for (const original of datos.libros) {
+      const { cuerpo } = await pedir(`api/libros/${original.id}`)
+      expect(cuerpo.generoId).toBe(original.generoId)
+      expect(idsGeneros.has(cuerpo.generoId)).toBe(true)
+    }
   })
 
   test('GET /api/usuarios/:id trae los mismos campos que en la lista', async () => {

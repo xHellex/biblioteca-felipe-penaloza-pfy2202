@@ -1,5 +1,5 @@
 /** Datos de ejemplo para las pruebas de los componentes (forma de las respuestas REST y GraphQL). */
-export const libro = { id: 'el-hobbit', titulo: 'El hobbit', autor: 'J. R. R. Tolkien', isbn: '9789560000019', anio: 1937, copiasTotales: 5, copiasPrestadas: 3, copiasDisponibles: 2 }
+export const libro = { id: 'el-hobbit', generoId: 'fantasia', titulo: 'El hobbit', autor: 'J. R. R. Tolkien', isbn: '9789560000019', anio: 1937, copiasTotales: 5, copiasPrestadas: 3, copiasDisponibles: 2 }
 const libroCorto = { id: 'tala', titulo: 'Tala', autor: 'Gabriela Mistral', isbn: '9789560000347' }
 export const prestamos = [
   { id: 'p-1', estado: 'activo', fechaPrestamo: '2030-12-01', fechaDevolucionPrevista: '2030-12-15', fechaDevuelto: null, libro: libroCorto },
