@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:e2e": "node scripts/build-e2e.js",
     "lint": "eslint .",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "jest",
@@ -13,7 +14,9 @@
     "test:coverage": "jest --coverage",
     "e2e": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress run --browser chrome\"",
     "e2e:abrir": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress open --e2e --browser chrome\"",
-    "e2e:electron": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress run --browser electron\""
+    "e2e:electron": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress run --browser electron\"",
+    "e2e:cobertura": "npm run build:e2e && start-server-and-test preview http://localhost:4173 \"cypress run --browser chrome\" && npm run cobertura:e2e",
+    "cobertura:e2e": "node scripts/cobertura-e2e.js"
   },
   "dependencies": {
     "@apollo/client": "^4.3.8",
@@ -50,10 +53,13 @@
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-testing-library": "^7.16.3",
     "globals": "^17.14.0",
+    "istanbul-lib-coverage": "^3.2.2",
+    "istanbul-lib-instrument": "^6.0.3",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jest-fixed-jsdom": "^0.0.11",
     "msw": "^2.15.0",
+    "nyc": "^18.0.0",
     "start-server-and-test": "^3.0.13",
     "vite": "^8.3.8"
   },

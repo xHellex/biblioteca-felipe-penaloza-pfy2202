@@ -1,0 +1,10 @@
+{
+  "all": true,
+  "include": ["src/**"],
+  "exclude": ["src/mocks/**", "src/**/*.test.{js,jsx}"],
+  "extension": [".js", ".jsx"],
+  "parserPlugins": ["jsx"],
+  "tempDir": ".nyc_output",
+  "reportDir": "coverage/e2e",
+  "reporter": ["text", "text-summary", "html"]
+}

@@ -4,6 +4,7 @@ import '@testing-library/cypress/add-commands'
 // Eventos reales del navegador (cy.realPress, cy.realClick…) por el protocolo de Chrome, no simulados
 import 'cypress-real-events'
 import './comandos.js'
+import './cobertura.js'
 
 /*
  * La consola sin errores, verificada en todos los flujos: se espía console.error en cada página que

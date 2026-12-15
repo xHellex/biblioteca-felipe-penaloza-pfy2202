@@ -1,6 +1,7 @@
 # Ejecuta en cada push y pull request:
 # - unitarias: lint, Jest con cobertura (umbral obligatorio del 90 %)
 # - e2e: las pruebas de Cypress en Chrome contra el build de producción, con MSW
+# - build: el build que se publica (npm run build) no lleva los contadores de la cobertura E2E
 # Los checks verdes muestran que las pruebas corren fuera del PC del autor.
 name: Pruebas
 
@@ -61,3 +62,23 @@ jobs:
           name: cypress-capturas
           path: cypress/screenshots/
           if-no-files-found: ignore
+
+  build:
+    name: Build sin instrumentar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Solo npm run build:e2e instrumenta el código (vite.config.js); si __coverage__ aparece en dist/,
+      # el sitio publicado llevaría los contadores de istanbul
+      - name: El build no contiene __coverage__
+        run: |
+          if grep -rl "__coverage__" dist/; then
+            echo "::error::El build normal quedó instrumentado para la cobertura E2E"
+            exit 1
+          fi

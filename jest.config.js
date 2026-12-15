@@ -33,6 +33,8 @@ export default {
     // Lee import.meta.env; en Jest se reemplaza por test/entorno.jest.js
     '!src/config/entorno.js',
   ],
+  // Aparte de la cobertura E2E (coverage/e2e), para que un reporte no pise al otro
+  coverageDirectory: 'coverage/unit',
   coverageReporters: ['text', 'text-summary', 'html', 'lcov'],
   // La instrucción pide 70 % y el "Completamente logrado" de la pauta, 90 %: el proyecto exige 90 %.
   // Si alguna métrica baja de ahí, npm run test:coverage falla (también en GitHub Actions)

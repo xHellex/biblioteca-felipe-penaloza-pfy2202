@@ -24,8 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# Reporte de cobertura de Jest (npm run test:coverage)
+# Reportes de cobertura: Jest en coverage/unit y Cypress en coverage/e2e (con sus datos en .nyc_output)
 coverage
+.nyc_output
 
 # Cypress: capturas y videos de los fallos, descargas
 cypress/screenshots
