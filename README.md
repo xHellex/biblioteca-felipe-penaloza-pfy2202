@@ -22,7 +22,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Componentes con Tailwind (B7) | 360 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Páginas, rutas con carga diferida y escenarios de carga (B8) | 404 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | El género del libro en la API: insignia y "Volver al catálogo" (B8) | 408 | 100 % | 100 % | 100 % | 100 % | 90 % |
-| 15-12-2026 | Inicio con el resumen de la biblioteca (B9) | 414 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Inicio con el resumen de la biblioteca y su coherencia con las demás rutas (B9) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 

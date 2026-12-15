@@ -144,6 +144,25 @@ describe('GET /api/resumen (el inicio)', () => {
       totalUsuarios: datos.usuarios.length,
     })
   })
+
+  test('es coherente con las demás rutas: copias = prestadas + disponibles, los mismos atrasos y las mismas personas', async () => {
+    const { cuerpo: resumen } = await pedir('api/resumen')
+    const libros = await Promise.all(datos.libros.map(async ({ id }) => (await pedir(`api/libros/${id}`)).cuerpo))
+    const { cuerpo: usuarios } = await pedir('api/usuarios')
+    const { cuerpo: generos } = await pedir('api/generos')
+    const sumar = (lista, campo) => lista.reduce((suma, elemento) => suma + elemento[campo], 0)
+
+    expect(resumen.totalCopias).toBe(sumar(libros, 'copiasPrestadas') + sumar(libros, 'copiasDisponibles'))
+    expect(resumen.copiasPrestadas).toBe(sumar(libros, 'copiasPrestadas'))
+    expect(resumen.totalLibros).toBe(sumar(generos, 'totalLibros'))
+    // Los atrasos con el mismo reloj: los de estadoPrestamo y los que suma cada persona en /api/usuarios
+    const atrasados = datos.prestamos.filter((prestamo) => estadoPrestamo(prestamo, AHORA_PRUEBAS) === 'atrasado')
+    expect(resumen.prestamosAtrasados).toBe(atrasados.length)
+    expect(resumen.prestamosAtrasados).toBe(sumar(usuarios, 'prestamosAtrasados'))
+    expect(resumen.copiasPrestadas).toBe(sumar(usuarios, 'prestamosSinDevolver'))
+    expect(resumen.totalUsuarios).toBe(usuarios.length)
+    expect(resumen.prestamosAtrasados).toBeGreaterThan(0)
+  })
 })
 
 describe('modo demostración en todas las rutas REST', () => {
