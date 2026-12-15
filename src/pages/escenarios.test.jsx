@@ -178,6 +178,23 @@ describe('escenarios de carga', () => {
     expect(peticiones).toEqual({ rest: 0, graphql: 0 })
   })
 
+  test('la lista de personas: "Cargando personas…" y después las 12 filas (1 REST)', async () => {
+    const peticiones = contarPeticiones()
+    renderizarApp('/usuarios')
+
+    expect(await screen.findByText('Cargando personas…')).toHaveRole('status')
+    expect(await screen.findAllByTestId('fila-usuario')).toHaveLength(12)
+    expect(peticiones).toEqual({ rest: 1, graphql: 0 })
+  })
+
+  test('una ruta que no existe no pide nada (0 peticiones)', async () => {
+    const peticiones = contarPeticiones()
+    renderizarApp('/una-ruta-que-no-existe')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument()
+    expect(peticiones).toEqual({ rest: 0, graphql: 0 })
+  })
+
   test('abrir una persona desde la lista: el nombre al instante (0 REST + 1 GraphQL)', async () => {
     const { usuario } = renderizarApp('/usuarios')
     const enlace = await screen.findByRole('link', { name: 'María José Fuentes' })
