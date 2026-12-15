@@ -100,15 +100,26 @@ describe('controles', () => {
     expect(onCambiar).toHaveBeenCalledWith('n')
   })
 
-  test('FiltroEstado: tres botones con el elegido marcado (aria-pressed)', async () => {
+  test('FiltroEstado: tres botones con el elegido marcado (aria-pressed): Todos, Al día y Atrasados', async () => {
     const onCambiar = jest.fn()
     render(<FiltroEstado estado="todos" onCambiar={onCambiar} />)
     const grupo = screen.getByRole('group', { name: 'Mostrar préstamos' })
 
+    expect(within(grupo).getAllByRole('button').map((boton) => boton.textContent)).toEqual(['Todos', 'Al día', 'Atrasados'])
     expect(within(grupo).getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(grupo).getByRole('button', { name: 'Activos' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(grupo).getByRole('button', { name: 'Al día' })).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.setup().click(within(grupo).getByRole('button', { name: 'Al día' }))
+    expect(onCambiar).toHaveBeenCalledWith('alDia')
     await userEvent.setup().click(within(grupo).getByRole('button', { name: 'Atrasados' }))
     expect(onCambiar).toHaveBeenCalledWith('atrasados')
+  })
+
+  test('FiltroEstado con conteos: cada opción dice cuántos préstamos muestra', () => {
+    render(<FiltroEstado estado="alDia" conteos={{ todos: 4, alDia: 1, atrasados: 1 }} onCambiar={jest.fn()} />)
+    const grupo = screen.getByRole('group', { name: 'Mostrar préstamos' })
+
+    expect(within(grupo).getAllByRole('button').map((boton) => boton.textContent)).toEqual(['Todos (4)', 'Al día (1)', 'Atrasados (1)'])
+    expect(within(grupo).getByRole('button', { name: 'Al día (1)' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

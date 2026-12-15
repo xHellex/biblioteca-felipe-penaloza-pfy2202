@@ -22,10 +22,18 @@ export const seleccionarLibrosFiltrados = createSelector(
   },
 )
 
-const ESTADO_DEL_FILTRO = { activos: 'activo', atrasados: 'atrasado' }
+// "Al día" son los préstamos activos dentro del plazo; los atrasados tienen su propia opción
+const ESTADO_DEL_FILTRO = { alDia: 'activo', atrasados: 'atrasado' }
+
+/** Cuántos préstamos muestra cada opción del filtro (los devueltos solo cuentan en "todos"). */
+export const contarPorFiltro = (prestamos) => ({
+  todos: prestamos.length,
+  alDia: prestamos.filter((prestamo) => prestamo.estado === ESTADO_DEL_FILTRO.alDia).length,
+  atrasados: prestamos.filter((prestamo) => prestamo.estado === ESTADO_DEL_FILTRO.atrasados).length,
+})
 
 /**
- * Los préstamos filtrados por el estado elegido (todos, activos o atrasados). El estado de cada
+ * Los préstamos filtrados por el estado elegido (todos, al día o atrasados). El estado de cada
  * préstamo lo calcula la API con estadoPrestamo y su reloj: la interfaz no recalcula fechas, así
  * hay una sola fuente y la app no necesita un reloj propio.
  */

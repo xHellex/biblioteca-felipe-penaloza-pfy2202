@@ -8,7 +8,8 @@
     { "titulo": "Rayuela", "autor": "Julio Cortázar", "isbn": "9789560000163", "prestado": "01-11-2030", "prevista": "15-11-2030", "devuelto": "13-11-2030", "estado": "Devuelto" },
     { "titulo": "Dune", "autor": "Frank Herbert", "isbn": "9789560000262", "prestado": "12-10-2030", "prevista": "26-10-2030", "devuelto": "01-11-2030", "estado": "Devuelto" }
   ],
-  "activos": ["El hobbit"],
+  "filtro": { "todos": "Todos (4)", "alDia": "Al día (1)", "atrasados": "Atrasados (1)" },
+  "alDia": ["El hobbit"],
   "atrasados": ["Cien años de soledad"],
   "sinPrestamos": "Ignacio Vega"
 }

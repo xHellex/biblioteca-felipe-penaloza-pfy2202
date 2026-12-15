@@ -21,15 +21,19 @@ describe('préstamos de los usuarios', () => {
         })
       })
 
-      cy.findByRole('button', { name: 'Atrasados' }).click()
-      cy.findByRole('button', { name: 'Atrasados' }).should('have.attr', 'aria-pressed', 'true')
+      // Cada opción del filtro dice cuántos préstamos muestra
+      cy.findByRole('group', { name: 'Mostrar préstamos' }).findAllByRole('button')
+        .then((botones) => [...botones].map((boton) => boton.textContent))
+        .should('deep.equal', [usuario.filtro.todos, usuario.filtro.alDia, usuario.filtro.atrasados])
+      cy.findByRole('button', { name: usuario.filtro.atrasados }).click()
+      cy.findByRole('button', { name: usuario.filtro.atrasados }).should('have.attr', 'aria-pressed', 'true')
       cy.findAllByTestId('fila-prestamo').should('have.length', usuario.atrasados.length)
         .first().should('contain.text', usuario.atrasados[0]).and('contain.text', 'Atrasado')
-      cy.findByRole('button', { name: 'Activos' }).click()
-      // Activos son los que están al día: los atrasados tienen su propio filtro
-      cy.findAllByTestId('fila-prestamo').should('have.length', usuario.activos.length)
-        .first().should('contain.text', usuario.activos[0]).and('contain.text', 'Activo')
-      cy.findByRole('button', { name: 'Todos' }).click()
+      // Al día: los préstamos activos dentro del plazo; los atrasados tienen su propia opción
+      cy.findByRole('button', { name: usuario.filtro.alDia }).click()
+      cy.findAllByTestId('fila-prestamo').should('have.length', usuario.alDia.length)
+        .first().should('contain.text', usuario.alDia[0]).and('contain.text', 'Activo')
+      cy.findByRole('button', { name: usuario.filtro.todos }).click()
       cy.findAllByTestId('fila-prestamo').should('have.length', usuario.prestamos.length)
 
       cy.findByRole('link', { name: 'Volver a las personas' }).click()

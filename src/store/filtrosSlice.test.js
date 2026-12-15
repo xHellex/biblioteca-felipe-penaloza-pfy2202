@@ -18,10 +18,10 @@ describe('filtrosSlice: el reducer como función pura', () => {
     expect(filtros(inicial(), busquedaCambiada('  Neruda ')).busqueda).toBe('  Neruda ')
   })
 
-  test('estadoPrestamosElegido acepta todos, activos y atrasados; otro valor no cambia nada', () => {
+  test('estadoPrestamosElegido acepta todos, alDia y atrasados; otro valor no cambia nada', () => {
     const atrasados = filtros(inicial(), estadoPrestamosElegido('atrasados'))
     expect(atrasados.estadoPrestamos).toBe('atrasados')
-    expect(filtros(atrasados, estadoPrestamosElegido('activos')).estadoPrestamos).toBe('activos')
+    expect(filtros(atrasados, estadoPrestamosElegido('alDia')).estadoPrestamos).toBe('alDia')
     expect(filtros(atrasados, estadoPrestamosElegido('perdidos'))).toBe(atrasados)
   })
 
@@ -35,7 +35,7 @@ describe('filtrosSlice: el reducer como función pura', () => {
   })
 
   test('cada acción cambia solo su campo', () => {
-    const estado = { generoId: 'poesia', busqueda: 'mistral', estadoPrestamos: 'activos' }
+    const estado = { generoId: 'poesia', busqueda: 'mistral', estadoPrestamos: 'alDia' }
     expect(filtros(estado, generoElegido('teatro'))).toEqual({ ...estado, generoId: 'teatro' })
     expect(filtros(estado, busquedaCambiada('parra'))).toEqual({ ...estado, busqueda: 'parra' })
     expect(filtros(estado, estadoPrestamosElegido('todos'))).toEqual({ ...estado, estadoPrestamos: 'todos' })

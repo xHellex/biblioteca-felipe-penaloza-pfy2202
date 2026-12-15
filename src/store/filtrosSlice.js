@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit'
 
-/** Los filtros de los préstamos de un usuario: activos (dentro del plazo), atrasados o todos. */
-const ESTADOS_PRESTAMOS = new Set(['todos', 'activos', 'atrasados'])
+/** Los filtros de los préstamos de un usuario: al día (activos dentro del plazo), atrasados o todos. */
+const ESTADOS_PRESTAMOS = new Set(['todos', 'alDia', 'atrasados'])
 
 /**
  * El estado de la interfaz que comparten varias vistas: el género del catálogo (reflejado en la URL,

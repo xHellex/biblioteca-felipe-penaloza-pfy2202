@@ -9,11 +9,11 @@ import { usePrestamosDeUsuario } from '../hooks/useConsultaGraphql.js'
 import { consultaRest, useModoDemostracion, useTituloPagina } from '../hooks/usePagina.js'
 import { useUsuarioQuery } from '../store/api.js'
 import { estadoPrestamosElegido } from '../store/filtrosSlice.js'
-import { seleccionarEstadoPrestamos, seleccionarPrestamosFiltrados } from '../store/selectores.js'
+import { contarPorFiltro, seleccionarEstadoPrestamos, seleccionarPrestamosFiltrados } from '../store/selectores.js'
 import { TIPOS_USUARIO, contar } from '../utils/formato.js'
 
 const VACIO_FILTRO = {
-  activos: { titulo: 'No tiene préstamos activos', detalle: 'Elige "Todos" para ver también los devueltos.' },
+  alDia: { titulo: 'No tiene préstamos al día', detalle: 'Elige "Todos" para ver también los atrasados y los devueltos.' },
   atrasados: { titulo: 'No tiene préstamos atrasados', detalle: 'Elige "Todos" para ver todos sus préstamos.' },
 }
 
@@ -58,7 +58,7 @@ export default function PaginaUsuario() {
       {!noExiste && (
         <section aria-labelledby="titulo-prestamos" className="flex flex-col gap-4">
           <h2 id="titulo-prestamos" className="text-2xl font-bold">Préstamos</h2>
-          <FiltroEstado estado={filtro} onCambiar={(valor) => dispatch(estadoPrestamosElegido(valor))} />
+          <FiltroEstado estado={filtro} conteos={prestamos.datos && contarPorFiltro(prestamos.datos.prestamos)} onCambiar={(valor) => dispatch(estadoPrestamosElegido(valor))} />
           <MensajeEstado consulta={prestamos} textoCargando="Cargando préstamos…" />
           {prestamos.cargando && <EsqueletoTabla />}
           {prestamos.datos && <ListaPrestamos prestamos={filtrados} textoVacio={textoVacio} />}

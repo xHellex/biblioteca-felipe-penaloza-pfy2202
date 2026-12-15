@@ -36,7 +36,10 @@ describe('flujos de integración (store real, Apollo, MSW y rutas)', () => {
     expect(prestamos[0]).toHaveTextContent('01-12-2030')
     expect(prestamos[0]).toHaveTextContent('15-12-2030')
 
-    await usuario.click(screen.getByRole('button', { name: 'Atrasados' }))
+    // Cada opción del filtro dice cuántos préstamos muestra
+    expect(screen.getAllByRole('button', { pressed: false }).concat(screen.getAllByRole('button', { pressed: true }))
+      .map((boton) => boton.textContent).sort()).toEqual(['Al día (1)', 'Atrasados (1)', 'Todos (4)'])
+    await usuario.click(screen.getByRole('button', { name: 'Atrasados (1)' }))
     const atrasados = screen.getAllByTestId('fila-prestamo')
     expect(atrasados).toHaveLength(1)
     expect(atrasados[0]).toHaveTextContent('Cien años de soledad')
@@ -82,7 +85,7 @@ describe('flujos de integración (store real, Apollo, MSW y rutas)', () => {
     const { usuario } = renderizarApp('/usuarios/u-02')
     await screen.findAllByTestId('fila-prestamo')
 
-    await usuario.click(screen.getByRole('button', { name: 'Atrasados' }))
+    await usuario.click(screen.getByRole('button', { name: 'Atrasados (0)' }))
     expect(screen.getByText('No tiene préstamos atrasados')).toBeVisible()
   })
 })

@@ -37,7 +37,7 @@ describe('en pantalla móvil', () => {
     cy.findByRole('link', { name: 'María José Fuentes' }).click()
     cy.findAllByTestId('fila-prestamo').should('have.length', 4)
     cy.findAllByTestId('fila-prestamo').first().contains('span', 'Fecha de devolución').should('be.visible')
-    cy.findByRole('button', { name: 'Atrasados' }).click()
+    cy.findByRole('button', { name: 'Atrasados (1)' }).click()
     cy.findAllByTestId('fila-prestamo').should('have.length', 1)
     cy.sinDesplazamientoHorizontal()
   })

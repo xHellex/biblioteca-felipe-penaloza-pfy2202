@@ -1,4 +1,5 @@
 import {
+  contarPorFiltro,
   normalizar, seleccionarBusqueda, seleccionarEstadoPrestamos, seleccionarGeneroId,
   seleccionarLibrosFiltrados, seleccionarPrestamosFiltrados,
 } from './selectores.js'
@@ -19,10 +20,10 @@ const prestamos = [
 
 describe('selectores simples', () => {
   test('leen cada filtro del store', () => {
-    const estado = conFiltros({ generoId: 'poesia', busqueda: 'mistral', estadoPrestamos: 'activos' })
+    const estado = conFiltros({ generoId: 'poesia', busqueda: 'mistral', estadoPrestamos: 'alDia' })
     expect(seleccionarGeneroId(estado)).toBe('poesia')
     expect(seleccionarBusqueda(estado)).toBe('mistral')
-    expect(seleccionarEstadoPrestamos(estado)).toBe('activos')
+    expect(seleccionarEstadoPrestamos(estado)).toBe('alDia')
   })
 })
 
@@ -55,11 +56,21 @@ describe('seleccionarLibrosFiltrados(estado, libros)', () => {
     const primera = seleccionarLibrosFiltrados(estado, libros)
 
     // Otro filtro cambia (el estado de los préstamos): la lista no se recalcula
-    expect(seleccionarLibrosFiltrados({ filtros: { ...estado.filtros, estadoPrestamos: 'activos' } }, libros)).toBe(primera)
+    expect(seleccionarLibrosFiltrados({ filtros: { ...estado.filtros, estadoPrestamos: 'alDia' } }, libros)).toBe(primera)
     expect(seleccionarLibrosFiltrados.recomputations() - antes).toBe(1)
 
     seleccionarLibrosFiltrados(conFiltros({ busqueda: 'tala' }), libros)
     expect(seleccionarLibrosFiltrados.recomputations() - antes).toBe(2)
+  })
+})
+
+describe('contarPorFiltro(prestamos): cuántos muestra cada opción del filtro', () => {
+  test('todos, al día y atrasados (los devueltos solo cuentan en todos)', () => {
+    expect(contarPorFiltro(prestamos)).toEqual({ todos: 4, alDia: 2, atrasados: 1 })
+  })
+
+  test('sin préstamos, todo en cero', () => {
+    expect(contarPorFiltro([])).toEqual({ todos: 0, alDia: 0, atrasados: 0 })
   })
 })
 
@@ -70,8 +81,8 @@ describe('seleccionarPrestamosFiltrados(estado, prestamos)', () => {
     expect(seleccionarPrestamosFiltrados(conFiltros({}), prestamos)).toEqual(prestamos)
   })
 
-  test('activos: los que están dentro del plazo', () => {
-    expect(ids('activos')).toEqual(['p1', 'p2'])
+  test('al día: los que están dentro del plazo', () => {
+    expect(ids('alDia')).toEqual(['p1', 'p2'])
   })
 
   test('atrasados: los que no volvieron y ya vencieron', () => {

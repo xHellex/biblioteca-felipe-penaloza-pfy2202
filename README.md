@@ -25,6 +25,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Inicio con el resumen de la biblioteca y su coherencia con las demás rutas (B9) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Cobertura unitaria revisada: exclusiones documentadas y umbral comprobado (B10) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Flujos E2E y matriz de requisitos (B11; Jest sin cambios, E2E 91,64 % de sentencias) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | El filtro "Activos" pasa a "Al día", con el conteo de cada opción | 418 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -153,7 +154,7 @@ El store (`src/store/`) guarda dos cosas: **los filtros de la interfaz** (el sli
 
 | Pieza | Qué hace |
 | :--- | :--- |
-| `filtrosSlice.js` | `generoId` (el género del catálogo), `busqueda` y `estadoPrestamos` (`todos`, `activos` o `atrasados`). Los reducers devuelven un estado nuevo; un estado de préstamos desconocido no cambia nada |
+| `filtrosSlice.js` | `generoId` (el género del catálogo), `busqueda` y `estadoPrestamos` (`todos`, `alDia` o `atrasados`). Los reducers devuelven un estado nuevo; un estado de préstamos desconocido no cambia nada |
 | `selectores.js` | `seleccionarLibrosFiltrados(estado, libros)` busca en el título y el autor sin importar mayúsculas ni tildes; `seleccionarPrestamosFiltrados(estado, prestamos)` filtra por el estado elegido usando el `estado` que calcula la API (con `estadoPrestamo` y su reloj): la interfaz no recalcula fechas, así hay una sola fuente y la app no necesita un reloj propio. Son **memoizados** con `createSelector`: con los mismos datos y el mismo filtro devuelven la misma lista, y una prueba revisa que cambiar otro filtro no los recalcule |
 | `api.js` | RTK Query: `generos`, `librosDeGenero` (pide `limite=10`), `libro`, `usuarios`, `usuario` y `resumen`, con los hooks `useGenerosQuery`, `useLibrosDeGeneroQuery`, etc. Cada uno acepta `simular` para el modo demostración |
 | `esquemas.js` | Un validador por respuesta, en el formato de [Standard Schema](https://standardschema.dev) |
@@ -230,7 +231,7 @@ GraphQL entrega **los datos relacionados**, que en REST pedirían varias peticio
 - **Errores:** `errores.js` (heredado de S8 con sus pruebas) traduce los errores de Apollo a la tabla de mensajes. Cada error nuevo se registra una sola vez.
 - **Un cliente Apollo nuevo por prueba** (`test/envoltorio.jsx`). Una prueba muestra por qué: un cliente ya usado responde desde su caché, sin pedir nada.
 
-**Decisión: el filtro por estado de los préstamos va en Redux, no en GraphQL.** El plan proponía que `PrestamosDeUsuario` recibiera el estado como argumento. Se descartó: la consulta trae todos los préstamos del usuario, con su `estado`, y el filtro "activos, atrasados o todos" es `filtros.estadoPrestamos` con el selector memoizado `seleccionarPrestamosFiltrados`. Así cambiar el filtro no hace otra petición ni crea otra entrada en la caché de Apollo, la lista de un usuario es pequeña, y el filtro queda en el estado compartido de la interfaz, que es lo que pide el criterio de Redux.
+**Decisión: el filtro por estado de los préstamos va en Redux, no en GraphQL.** El plan proponía que `PrestamosDeUsuario` recibiera el estado como argumento. Se descartó: la consulta trae todos los préstamos del usuario, con su `estado`, y el filtro "Todos, Al día o Atrasados" es `filtros.estadoPrestamos` con el selector memoizado `seleccionarPrestamosFiltrados`. Así cambiar el filtro no hace otra petición ni crea otra entrada en la caché de Apollo, la lista de un usuario es pequeña, y el filtro queda en el estado compartido de la interfaz, que es lo que pide el criterio de Redux.
 
 Los hooks `usePrestamosDeUsuario(id, { simular })` y `usePrestatariosDeLibro(id, { simular })` devuelven `{ datos, error, cargando, actualizando, recargar }`, igual que en S8.
 
@@ -277,7 +278,7 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 | :-: | :--- | :--- |
 | 1 | `01-catalogo.cy.js` | Inicio, Catálogo, Fantasía: 10 tarjetas con título, autor, ISBN, año y copias, y el aviso "Mostrando 10 de 13 libros". Ve el libro agotado, busca "tolkien" (4), una búsqueda sin resultados y elige Teatro (vacío) |
 | 2 | `02-libro.cy.js` | Abre *Cien años de soledad* desde su tarjeta: el género, "0 de 2 disponibles" y quién lo tiene, con tipo, fechas y estado. Abre a una de esas personas |
-| 3 | `03-usuarios.cy.js` | Personas, María José Fuentes: sus 4 préstamos con título, autor, ISBN, las tres fechas y el estado. Filtra Atrasados, Activos y Todos, y abre a Ignacio Vega, sin préstamos |
+| 3 | `03-usuarios.cy.js` | Personas, María José Fuentes: sus 4 préstamos con título, autor, ISBN, las tres fechas y el estado. Revisa el conteo de cada opción del filtro ("Todos (4)", "Al día (1)", "Atrasados (1)"), filtra Atrasados, Al día y Todos, y abre a Ignacio Vega, sin préstamos |
 | 4 | `04-estado.cy.js` | Elige Poesía, va a Personas y vuelve por el menú. Recarga el catálogo, recarga un libro y usa "Volver al catálogo". Atrás y adelante |
 | 5 | `05-errores.cy.js` | Modo demostración con el servicio caído: Reintentar (vuelve a pedir y vuelve a fallar) y salir del modo. Después GraphQL caído en un libro (error aislado), un libro que no existe (sin Reintentar) y una ruta que no existe |
 | 6 | `06-movil.cy.js` | En un iPhone X (375 × 812): el menú usable (44 px), el catálogo en una columna, las tablas como tarjetas con sus etiquetas y sin desplazamiento horizontal en las 5 vistas |
@@ -288,7 +289,7 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 | :--- | :--- |
 | El límite de libros por género sube a 11 | 1 |
 | Las copias muestran las prestadas en vez de las disponibles | 2 |
-| "Atrasados" muestra los préstamos activos | 3 |
+| "Atrasados" muestra los préstamos al día | 3 |
 | "Volver al catálogo" sin el género | 4 |
 | `MensajeEstado` sin el botón Reintentar | 5 |
 | Las celdas sin su etiqueta en móvil | 6 |
@@ -299,7 +300,7 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 | Requisito | Flujo E2E | Pruebas unitarias y de integración (Jest) |
 | :--- | :-: | :--- |
 | **RF1:** los usuarios y sus préstamos con título, autor, ISBN, fecha de préstamo y de devolución | 3 | `pages/flujos.test.jsx`, `components/componentes.test.jsx` (`ListaPrestamos`), `mocks/handlers/graphql.test.js`, `graphql/interpretar.test.js` |
-| **RF1:** un préstamo atrasado (el día que vence no cuenta) y el filtro por estado | 3 | `dominio/prestamos.test.js` (mañana, hoy y ayer en Chile), `store/selectores.test.js`, `mocks/handlers/graphql.test.js` |
+| **RF1:** un préstamo atrasado (el día que vence no cuenta) y el filtro por estado (Todos, Al día y Atrasados, con su conteo) | 3 | `dominio/prestamos.test.js` (mañana, hoy y ayer en Chile), `store/selectores.test.js` (filtro y `contarPorFiltro`), `components/componentes.test.jsx` (`FiltroEstado`), `pages/flujos.test.jsx`, `mocks/handlers/graphql.test.js` |
 | **RF1:** una persona sin préstamos | 3 | `pages/flujos.test.jsx` (Ignacio Vega) |
 | **RF2:** el filtro por género | 1 | `hooks/useGeneroEnUrl.test.jsx`, `store/filtrosSlice.test.js`, `store/endpoints.test.jsx`, `pages/flujos.test.jsx` |
 | **RF2:** como máximo 10 libros por género, con su aviso | 1 | `mocks/handlers/rest.test.js` (el límite en `request.url`), `store/esquemas.test.js` (más de 10 se rechaza), `store/endpoints.test.jsx`, `components/componentes.test.jsx` (`AvisoLimite`) |
