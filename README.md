@@ -15,6 +15,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
 | 15-12-2026 | Proyecto base con los módulos heredados de S8 (B0) | 53 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Arranque con Redux (RTK Query) y Apollo (B2) | 72 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Dominio: fechas, préstamos, copias e ISBN (B3) | 113 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -42,6 +43,22 @@ Los reportes HTML quedan en `coverage/unit/index.html` (Jest) y `coverage/e2e/in
 
 - **`Proveedores`**: el store de Redux (`crearStore`), el cliente Apollo (`crearClienteApollo`) y `BrowserRouter` en la ruta base del sitio. Cada uno se crea una vez por sesión; las pruebas crean uno nuevo por prueba, para que la caché de una no responda en la siguiente.
 - **El store** (`src/store/`) tiene la caché de **RTK Query** para toda la API REST. Su `baseQueryRest` usa el cliente heredado (`obtenerJSON`), así que cada falla llega con el mismo tipo de la tabla de mensajes (`servidor`, `red`, `no-encontrado`, `sin-servicio`, incluido un 200 en HTML, o `respuesta`), registrada una sola vez en la consola de desarrollo. El error se guarda como un objeto simple, porque Redux exige datos serializables. Una petición cancelada (al salir de una vista) devuelve el tipo `cancelada` y no se registra como falla.
+
+## Dominio
+
+Las reglas del caso viven en `src/dominio/`, como **funciones puras**: no leen la hora del sistema ni piden nada a la red, así que cada prueba fija sus datos y su fecha. Las fechas de las pruebas son de 2030: si una función leyera la fecha del equipo en vez del reloj recibido, la prueba fallaría.
+
+| Función | Regla |
+| :--- | :--- |
+| `hoyEnChile(ahora)` (`fechas.js`) | El día de hoy **en Chile**, como `YYYY-MM-DD`, según la hora recibida (reloj inyectado). Usa `Intl` con `America/Santiago`, así que no depende de la zona horaria del equipo: las pruebas pasan igual con el equipo en UTC o en Tokio |
+| `esFechaIso(valor)` (`fechas.js`) | Las fechas de préstamo y devolución son **días, sin hora** (`'2030-12-11'`), y tienen que existir en el calendario (no `2030-02-30`) |
+| `estadoPrestamo(prestamo, ahora)` (`prestamos.js`) | `devuelto` si el libro volvió (aunque haya vuelto tarde); `atrasado` si no volvió y la fecha prevista es **anterior** a hoy en Chile; si no, `activo`. **El día que vence todavía no cuenta como atraso** |
+| `resumenCopias(copiasTotales, prestamos)` (`copias.js`) | Las prestadas son los préstamos sin devolver (activos o atrasados); las disponibles, el resto, nunca negativas |
+| `esIsbn13(valor)` (`isbn.js`) | 13 dígitos sin guiones, prefijo 978 o 979, y el dígito verificador correcto |
+
+**Los bordes probados:** un préstamo que vence mañana, hoy y ayer; el cambio de día a la medianoche de Chile y no a la de UTC, en verano (UTC−3) y en invierno (UTC−4); el último día del año en Chile, cuando en UTC ya es el siguiente; un libro devuelto con atraso; y los ISBN inválidos por el dígito verificador, por un dígito cambiado, por el largo (12, 14 y un ISBN-10), por el prefijo y por tener letras o guiones.
+
+**El ISBN se muestra sin guiones.** Dividir un ISBN-13 en sus partes (`978-84-376-0494-7`) depende de rangos que asigna la agencia internacional del ISBN para cada país y editorial; partirlo en posiciones fijas daría guiones incorrectos. Los 13 dígitos seguidos son una forma válida de escribirlo.
 
 ## Cobertura de las pruebas E2E
 
