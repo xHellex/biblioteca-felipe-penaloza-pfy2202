@@ -3,9 +3,75 @@
 **Evaluación Final Transversal**, Desarrollo Frontend II (PFY2202), semana 9.
 Autor: Felipe Peñaloza.
 
-Sistema de solo lectura para la biblioteca "Lecturas para Todos": los usuarios con sus préstamos y los libros por género (como máximo 10 por género), con sus copias prestadas y disponibles y quién las tiene. React, React Router, React Redux y Tailwind CSS, con un backend simulado por REST y GraphQL (MSW).
+Sistema de consulta para la biblioteca comunitaria "Lecturas para Todos": las personas registradas con sus préstamos, y los libros por género (como máximo 10 por género), con sus copias prestadas y disponibles y quién las tiene. **Sin inicio de sesión y de solo lectura.** React 19, React Router, React Redux (Redux Toolkit y RTK Query), Apollo Client y Tailwind CSS 4, con un backend simulado por REST y GraphQL (MSW).
 
-> En desarrollo. Este README se completa con los resultados, la API, Redux, las pruebas y las coberturas.
+## Pauta de evaluación
+
+| Criterio | Pts | Dónde se demuestra |
+| :--- | :-: | :--- |
+| 1. Navegación y estado con React Router y React Redux | 15 | [Páginas y rutas](#páginas-y-rutas), [Redux](#redux) y el flujo E2E 4 ([Pruebas E2E](#pruebas-e2e-y-matriz-de-requisitos)) |
+| 2. Framework CSS | 10 | [Componentes](#componentes) (Tailwind en todo el sitio), el flujo E2E 6 (móvil) y las [capturas](#capturas) en escritorio y en móvil |
+| 3. Integración REST y GraphQL | 15 | [API REST simulada](#api-rest-simulada), [API GraphQL simulada y Apollo](#api-graphql-simulada-y-apollo), [cada vista y su API](#cada-vista-y-su-api) y la [tabla de escenarios de carga](#tabla-de-escenarios-de-carga) |
+| 4. Pruebas unitarias (más de 70 %) | 15 | [Cobertura unitaria](#cobertura-unitaria): 100 % con umbral obligatorio del 90 %, y la prueba de que el umbral corta |
+| 5. Pruebas E2E (más de 50 %) | 10 | [Pruebas E2E y matriz de requisitos](#pruebas-e2e-y-matriz-de-requisitos) y [Cobertura de las pruebas E2E](#cobertura-de-las-pruebas-e2e): 91,72 % medido, con umbral del 60 % |
+| 6. Componente frontend (RF1 y RF2) | 15 | La [matriz de requisitos](#matriz-de-requisitos), sin inicio de sesión y de solo lectura (`src/pages/soloLectura.test.jsx`) |
+| 7. Video | 10 | En Kaltura (el enlace va en el AVA) |
+| 8. GitHub | 10 | Este repositorio, con la [integración continua](#integración-continua-github-actions) |
+
+## Cómo usar el sistema en 5 pasos
+
+1. **Instalar y abrir:** con Node 22 o superior, `npm install` y `npm run dev`, y abrir http://localhost:5173. La API se simula en el navegador con MSW: no hace falta otro servidor.
+2. **Inicio:** el resumen de la biblioteca de hoy (libros, copias, prestadas, atrasadas y personas) y los accesos al catálogo y a las personas.
+3. **Catálogo:** elegir un género. Se ven hasta 10 libros con su autor, ISBN y copias disponibles ("Mostrando 10 de 13" si hay más), y se puede buscar por título o autor. Al abrir un libro se ve quién lo tiene y hasta cuándo.
+4. **Personas:** abrir a una persona para ver sus préstamos con título, autor, ISBN y fechas, y filtrarlos: Todos, Al día o Atrasados, cada opción con su conteo.
+5. **Modo demostración:** agregar `?simular=servidor`, `red`, `forma` o `graphql` a la dirección para ver cómo responde la app ante cada falla; el aviso amarillo tiene el enlace para salir.
+
+Las fechas de los préstamos se calculan desde el día de hoy (en Chile), así que siempre hay préstamos al día, uno que vence hoy y otros atrasados. Las pruebas fijan el día en el 11-12-2030 (ver [Fechas relativas](#fechas-relativas)).
+
+## Resultado (15-12-2026)
+
+| Comprobación | Resultado |
+| :--- | :--- |
+| `npm run lint` | Sin errores ni advertencias (`--max-warnings 0`) |
+| `npm run test:coverage` | 426 pruebas en 39 archivos. **100 %** en sentencias (550), ramas (358), funciones (221) y líneas (434); umbral obligatorio del 90 % |
+| `npm run e2e` y `npm run e2e:electron` | 7 archivos, 8 pruebas: pasan en Chrome 158 y en Electron 150, sin reintentos |
+| `npm run e2e:cobertura` | **91,72 %** de las sentencias (399 de 435), 86,64 % de las ramas, 97,54 % de las funciones y 92,41 % de las líneas; umbral obligatorio del 60 % |
+| `npm run build` | Ningún archivo pasa de 500 kB (el mayor, el de MSW con los datos, 452 kB) |
+| GitHub Actions | Se completa al publicar el repositorio |
+
+## Capturas
+
+Tomadas el 15-12-2026 con Cypress 16.5 en Chrome 158 sin interfaz, sobre el build de producción (`vite preview`) con el reloj fijado en el 11-12-2030, como en las pruebas. Escritorio a 1280 px de ancho; móvil a 375 px. Las de cobertura son los reportes HTML abiertos en Chrome.
+
+| Vista | Escritorio (1280 px) | Móvil (375 px) |
+| :--- | :-: | :-: |
+| Inicio con el resumen de la biblioteca | [inicio-escritorio.png](docs/capturas/inicio-escritorio.png) | [inicio-movil.png](docs/capturas/inicio-movil.png) |
+| Catálogo: Fantasía, 10 de 13 libros, con el libro agotado | [catalogo-escritorio.png](docs/capturas/catalogo-escritorio.png) | [catalogo-movil.png](docs/capturas/catalogo-movil.png) |
+| Libro: *Cien años de soledad*, 0 de 2 disponibles, y quién lo tiene | [libro-escritorio.png](docs/capturas/libro-escritorio.png) | [libro-movil.png](docs/capturas/libro-movil.png) |
+| Personas registradas | [personas-escritorio.png](docs/capturas/personas-escritorio.png) | [personas-movil.png](docs/capturas/personas-movil.png) |
+| Persona: María José Fuentes y sus préstamos, con el filtro y sus conteos | [persona-escritorio.png](docs/capturas/persona-escritorio.png) | [persona-movil.png](docs/capturas/persona-movil.png) |
+| Modo demostración: GraphQL sin servicio, error aislado en "Quién tiene el libro" | [error-demostracion-escritorio.png](docs/capturas/error-demostracion-escritorio.png) | [error-demostracion-movil.png](docs/capturas/error-demostracion-movil.png) |
+| Página no encontrada | [no-encontrada-escritorio.png](docs/capturas/no-encontrada-escritorio.png) | [no-encontrada-movil.png](docs/capturas/no-encontrada-movil.png) |
+
+![Catálogo de Fantasía en escritorio: 10 tarjetas de 13 y el aviso del límite](docs/capturas/catalogo-escritorio.png)
+
+*Catálogo de Fantasía (1280 px): el aviso "Mostrando 10 de 13 libros", y cada libro con su autor, ISBN, año y copias; *Coraline* sin copias disponibles.*
+
+![Préstamos de María José Fuentes en móvil: la tabla como tarjetas](docs/capturas/persona-movil.png)
+
+*Préstamos de María José Fuentes (375 px): la tabla pasa a tarjetas, con la etiqueta de cada dato, y el filtro con sus conteos.*
+
+![Reporte de cobertura de Jest: 100 % en las cuatro métricas](docs/capturas/cobertura-unit.png)
+
+*Cobertura unitaria (`coverage/unit/index.html`, Jest 30): 100 % en sentencias, ramas, funciones y líneas.*
+
+![Reporte de cobertura E2E de nyc: 91,72 % de las sentencias](docs/capturas/cobertura-e2e.png)
+
+*Cobertura E2E (`coverage/e2e/index.html`, istanbul y nyc sobre el build instrumentado): 91,72 % de las sentencias.*
+
+![La interfaz de Cypress con Run All Specs en verde](docs/capturas/cypress-run-all-specs.png)
+
+*Interfaz de Cypress (`npm run e2e:abrir`) con "Run All Specs": los 7 archivos en verde en Chrome.*
 
 ## Registro de pruebas
 
@@ -26,6 +92,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Cobertura unitaria revisada: exclusiones documentadas y umbral comprobado (B10) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Flujos E2E y matriz de requisitos (B11; Jest sin cambios, E2E 91,64 % de sentencias) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | El filtro "Activos" pasa a "Al día", con el conteo de cada opción | 418 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Solo lectura y sin inicio de sesión; el conteo de peticiones de cada vista (B12) | 426 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -44,6 +111,79 @@ npm run e2e:cobertura   # Cypress con el build instrumentado: cobertura E2E (umb
 ```
 
 Los reportes HTML quedan en `coverage/unit/index.html` (Jest) y `coverage/e2e/index.html` (Cypress).
+
+## Arquitectura
+
+```text
+src/
+├── main.jsx            Solo llama a iniciarAplicacion()
+├── arranque.jsx        Inicia MSW (import dinámico) y monta la app; si falla, FallaArranque
+├── App.jsx             Proveedores (store, Apollo, router) y las rutas con React.lazy
+├── store/              Redux: crearStore, filtrosSlice, selectores, api (RTK Query) y esquemas
+├── graphql/            Cliente Apollo, operaciones, errores e interpretación de las respuestas
+├── hooks/              useGeneroEnUrl, useConsultaGraphql y los de las páginas (usePagina)
+├── dominio/            Reglas puras con el reloj inyectado: fechas, préstamos, copias e ISBN
+├── components/         Atomic Design: atoms, molecules, organisms y templates
+├── pages/              Una por ruta: Inicio, Catálogo, Libro, Personas, Persona y No encontrada
+├── services/           Cliente REST, tabla de mensajes y validaciones (heredados de S8)
+├── mocks/              Datos con fechas relativas y handlers REST y GraphQL (MSW)
+├── utils/              Formato (fechas, conteos, copias), parámetros de la URL y registro
+└── config/entorno.js   Único módulo que lee import.meta.env
+test/                   Ayudantes de Jest: polyfills, MSW, renderizarApp, conteo de peticiones
+cypress/                e2e/ (humo y 6 flujos), fixtures/ (escritos a mano) y support/
+```
+
+**Regla de separación:**
+
+- Los componentes (`components/`) muestran lo que reciben por props y no piden datos. Hay dos matices: `MensajeEstado` usa la tabla de textos de `services/mensajes.js`, que no toca la red, y `CabeceraSitio` lee de Redux el género elegido (estado de la interfaz, no datos de la API) para el enlace "Catálogo".
+- Las páginas (`pages/`) piden los datos con los hooks de RTK Query y de Apollo, y los pasan a los componentes.
+- Las reglas del caso viven en `dominio/`, como funciones puras.
+- Solo `services/rest/clienteRest.js` (usado por `store/api.js`) y `graphql/` hablan con la red.
+
+**Linting** (`eslint.config.js`, `npm run lint` con `--max-warnings 0`): las recomendadas de JavaScript, React Hooks y React Refresh; Testing Library y jest-dom en las pruebas; el plugin de Cypress en las E2E. Además, reglas propias, cada una con el motivo escrito:
+
+- sin `catch` ni funciones vacías;
+- sin reasignar parámetros;
+- sin `innerHTML` ni `dangerouslySetInnerHTML`;
+- sin `style=` en línea (Tailwind en todo el sitio);
+- sin `console.log`;
+- comentarios con mayúscula;
+- sin funciones idénticas repetidas (sonarjs);
+- sin `cy.intercept`: las E2E usan MSW tal como corre en el sitio.
+
+**Cómo se comprobó que las pruebas detectan errores:** en cada paso se rompió a propósito lo que se acababa de construir, y se volvió atrás. Cada cambio tuvo que hacer fallar al menos una prueba; cuando alguno no lo hizo, se agregó la prueba que faltaba.
+
+| Paso | Cambios a propósito | Por ejemplo |
+| :--- | :-: | :--- |
+| B3, dominio | 10 | Contar como atraso el día que vence; calcular el día en UTC |
+| B4, API REST | 15 | Quitar el tope de 10; dejar fijas las fechas del mock |
+| B5, Redux | 25 | Quitar `catchSchemaFailure`; un efecto que dependa del género del store (el ciclo) |
+| B6, GraphQL | 20 | Ordenar mal los prestatarios; usar el reloj real en los handlers |
+| B7, componentes | 18 | Un estado solo con color; quitar un rol de la tabla |
+| B8, páginas | 29 | Usar el `state` de otro libro; mostrar el error mientras se reintenta |
+| B9, inicio | 8 | Mostrar los totales viejos junto al error; contar los devueltos como prestados |
+| B11, flujos E2E | 7 | Subir el límite a 11; "Volver al catálogo" sin el género |
+| B12, solo lectura | 4 | Un botón "Eliminar préstamo"; una ruta REST que escribe |
+
+Los umbrales también se probaron: el de Jest con un archivo sin pruebas ([Cobertura unitaria](#cobertura-unitaria)) y el de la cobertura E2E con menos flujos ([Cobertura de las pruebas E2E](#cobertura-de-las-pruebas-e2e)).
+
+## Lecciones aplicadas de S4 a S8
+
+| Origen | Lección | Cómo queda en esta entrega |
+| :-: | :--- | :--- |
+| S4 | Validar la forma de las respuestas | REST con `responseSchema` (Standard Schema) y `catchSchemaFailure` de RTK Query; GraphQL con `interpretar.js`. Se prueba con `?simular=forma` |
+| S4 | "Actualizando…" visible con datos en pantalla | Al cambiar de género, las tarjetas anteriores siguen con "Actualizando…" ([escenarios](#tabla-de-escenarios-de-carga)) |
+| S4 | Cada consulta con sus estados | El encabezado (REST) y los prestatarios o préstamos (GraphQL) cargan y fallan por separado |
+| S4 | Criterio uniforme para Reintentar | `permiteReintento` en `services/mensajes.js`: solo ante un error del servidor o sin conexión, que pueden ser momentáneos; no ante lo que no existe, la página sin servicio ni una respuesta incompleta |
+| S4 | Estados vacíos | Un género sin libros, una búsqueda sin resultados, una persona sin préstamos, un filtro sin préstamos y un libro sin prestatarios |
+| S4 | Caché y renderizados | `keepUnusedDataFor: 300` en RTK Query, la caché normalizada de Apollo y selectores memoizados |
+| S4 (punto 8) | Salir de una vista | RTK Query no aborta la petición: la respuesta queda en la caché y se reutiliza ([Caché](#caché)) |
+| S4 | Tabla de escenarios de carga con conteo de peticiones | [Tabla de escenarios de carga](#tabla-de-escenarios-de-carga) |
+| S5 | Capturas con navegador, tamaño y fecha; registro de pruebas | [Capturas](#capturas) y [Registro de pruebas](#registro-de-pruebas) |
+| S6 | Ramas sin cobertura | [Cobertura unitaria](#cobertura-unitaria): 100 % en ramas y las exclusiones explicadas |
+| S7 | Sin `innerHTML`, sin `catch` vacío, URL sobre una copia, sin lenguaje técnico, fixtures propios en Cypress | Heredado de S8 con sus pruebas; el lint y la prueba de convenciones lo vigilan |
+| S8 | Un 200 en HTML se trata como "sin servicio"; `location.state` sobrevive a la recarga; reloj inyectado; datos creíbles; `console.error` hace fallar Cypress | Heredado y aplicado en B2, B4, B8 y B11 |
+| S8 (feedback) | Pendiente | Se aplica cuando llegue (paso B13) |
 
 ## Arranque y proveedores
 
@@ -107,6 +247,21 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 - **Cada parte falla por separado:** si GraphQL no responde, el libro muestra su encabezado y el error solo en "Quién tiene el libro"; si REST falla, los prestatarios siguen visibles.
 - **El modo demostración** (`?simular=`) llega a cada API solo con lo que ella sabe simular: `servidor`, `red` y `forma` a REST, y `graphql` a GraphQL.
 - **"Volver al catálogo" lleva al género del libro** (`/libros?genero=<generoId>`), con el `generoId` que trae el propio libro, no con el de Redux. Así funciona también después de una recarga (F5), cuando Redux empieza vacío: `location.state` sobrevive y trae el libro con su género. El nombre de la insignia sale de la lista de géneros, que está en la caché de RTK Query si se llegó desde el catálogo. El menú "Catálogo" sí sigue a Redux: lleva al último género elegido, o al catálogo sin género después de recargar.
+
+### Cada vista y su API
+
+Cada vista pide lo suyo, y una prueba cuenta las peticiones que salen de verdad hacia MSW (`test/escuchas.js`):
+
+| Vista | API | Prueba | Peticiones |
+| :--- | :--- | :--- | :-: |
+| Inicio | REST `/api/resumen` | `pages/inicio.test.jsx` | 1 REST |
+| Catálogo | REST `/api/generos` y `/api/libros?genero=…&limite=10` | `pages/escenarios.test.jsx` (primera carga de un género) | 2 REST |
+| Libro | REST `/api/libros/:id` y `/api/generos`; GraphQL `PrestatariosDeLibro` | `pages/escenarios.test.jsx` (enlace directo) | 2 REST y 1 GraphQL |
+| Personas registradas | REST `/api/usuarios` | `pages/escenarios.test.jsx` (la lista de personas) | 1 REST |
+| Persona | REST `/api/usuarios/:id`; GraphQL `PrestamosDeUsuario` | `pages/escenarios.test.jsx` (un `state` de otra persona) | 1 REST y 1 GraphQL |
+| Página no encontrada | Ninguna | `pages/escenarios.test.jsx` | 0 |
+
+Con la caché, abrir un libro o una persona desde su lista no vuelve a pedir el encabezado: lo detalla la tabla siguiente.
 
 ### Tabla de escenarios de carga
 
@@ -245,7 +400,7 @@ Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabe
 
 ## Cobertura unitaria
 
-`npm run test:coverage` mide **todo `src/`**, también los archivos que ninguna prueba importa, y exige **90 %** en sentencias, ramas, funciones y líneas (`coverageThreshold` en `jest.config.js`; la instrucción pide 70 %). Hoy está en **100 %** en las cuatro (546 sentencias, 354 ramas, 218 funciones, 431 líneas). No hay comentarios `istanbul ignore`: lo único que no se mide son las 4 exclusiones de `collectCoverageFrom`.
+`npm run test:coverage` mide **todo `src/`**, también los archivos que ninguna prueba importa, y exige **90 %** en sentencias, ramas, funciones y líneas (`coverageThreshold` en `jest.config.js`; la instrucción pide 70 %). Hoy está en **100 %** en las cuatro (550 sentencias, 358 ramas, 221 funciones, 434 líneas). No hay comentarios `istanbul ignore`: lo único que no se mide son las 4 exclusiones de `collectCoverageFrom`.
 
 | Exclusión | Por qué | Qué lo cubre |
 | :--- | :--- | :--- |
@@ -346,18 +501,18 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 - El umbral corta: con un umbral por encima del valor medido (61 % frente a 60,86 %), `nyc check-coverage` terminó con el código 1, y con el 60 % terminó con 0.
 - El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build de producción y prueba de humo" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
 
-**Resultado (15-12-2026, paso B11):** con la prueba de humo y los 6 flujos, `npm run e2e:cobertura` pasa el umbral:
+**Resultado (15-12-2026, paso B12):** con la prueba de humo y los 6 flujos, `npm run e2e:cobertura` pasa el umbral:
 
 | Métrica | Cobertura E2E | Umbral |
 | :--- | :-: | :-: |
-| Sentencias | 91,64 % (395 de 431) | 60 % |
-| Ramas | 86,47 % (275 de 318) | Sin umbral |
-| Funciones | 97,5 % (156 de 160) | 60 % |
-| Líneas | 92,35 % (326 de 353) | 60 % |
+| Sentencias | 91,72 % (399 de 435) | 60 % |
+| Ramas | 86,64 % (279 de 322) | Sin umbral |
+| Funciones | 97,54 % (159 de 163) | 60 % |
+| Líneas | 92,41 % (329 de 356) | 60 % |
 
 Lo que las E2E no recorren, a propósito: la falla del arranque (`arranque.jsx`, `FallaArranque.jsx`: haría falta romper MSW en el navegador), los errores de red y de forma de `clienteRest.js` y la lectura de cada código de error de GraphQL (`graphql/errores.js`). Todo eso está al 100 % en Jest.
 
-**El umbral E2E también corta (B11),** con el mismo build instrumentado:
+**El umbral E2E también corta (comprobado en B11, antes del filtro con conteos: por eso el total es de 431 sentencias),** con el mismo build instrumentado:
 
 | Pruebas de Cypress | Sentencias | `npm run cobertura:e2e` |
 | :--- | :-: | :-: |
