@@ -13,8 +13,10 @@ for (const archivo of fs.readdirSync(CARPETA)) {
 
 const nyc = (argumentos) => execSync(`npx nyc ${argumentos}`, { stdio: 'inherit' })
 try {
-  // Con all: true (.nycrc.json), nyc agrega con 0 % los archivos de src/ que ninguna página cargó
-  nyc('--no-clean --silent node -e 0')
+  // Con all: true (.nycrc.json), nyc agrega con 0 % los archivos de src/ que ninguna página cargó.
+  // --no-cache: con la caché de instrumentación y --silent, nyc dejaba fuera los .jsx (comprobado en B11
+  // con un componente temporal); "cache": false en .nycrc.json no lo evitaba
+  nyc('--no-clean --silent --no-cache node -e 0')
   nyc('report')
   nyc('check-coverage --statements 60 --functions 60 --lines 60')
 } catch {
