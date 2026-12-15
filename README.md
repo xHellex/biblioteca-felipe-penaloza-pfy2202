@@ -146,6 +146,8 @@ GraphQL entrega **los datos relacionados**, que en REST pedirían varias peticio
 - **Errores:** `errores.js` (heredado de S8 con sus pruebas) traduce los errores de Apollo a la tabla de mensajes. Cada error nuevo se registra una sola vez.
 - **Un cliente Apollo nuevo por prueba** (`test/envoltorio.jsx`). Una prueba muestra por qué: un cliente ya usado responde desde su caché, sin pedir nada.
 
+**Decisión: el filtro por estado de los préstamos va en Redux, no en GraphQL.** El plan proponía que `PrestamosDeUsuario` recibiera el estado como argumento. Se descartó: la consulta trae todos los préstamos del usuario, con su `estado`, y el filtro "activos, atrasados o todos" es `filtros.estadoPrestamos` con el selector memoizado `seleccionarPrestamosFiltrados`. Así cambiar el filtro no hace otra petición ni crea otra entrada en la caché de Apollo, la lista de un usuario es pequeña, y el filtro queda en el estado compartido de la interfaz, que es lo que pide el criterio de Redux.
+
 Los hooks `usePrestamosDeUsuario(id, { simular })` y `usePrestatariosDeLibro(id, { simular })` devuelven `{ datos, error, cargando, actualizando, recargar }`, igual que en S8.
 
 ### Modo demostración en Apollo
@@ -153,6 +155,8 @@ Los hooks `usePrestamosDeUsuario(id, { simular })` y `usePrestatariosDeLibro(id,
 Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabezado `x-simular: graphql` y el mock responde con `errors`; además usa `fetchPolicy: 'network-only'`, para que la caché no tape el error simulado con datos guardados. La prueba está desde el inicio: con el usuario ya en la caché, montar la vista en modo demostración igual pide y muestra el error.
 
 **Lo que agregó B6:** una prueba nueva encontró un caso que S8 no cubría. Si el modo demostración se activa con los datos ya a la vista, el componente no se vuelve a montar, y Apollo no pide de nuevo cuando solo cambian `context` y `fetchPolicy`, así que seguía mostrando los datos guardados. Ahora, en modo demostración, el hook agrega la variable `simular`, que convierte la petición en otra consulta. Como la consulta no la declara, no cambia dónde guarda Apollo los datos en su caché, y al quitar el modo demostración vuelven los datos guardados sin otra petición.
+
+**La variable `simular` sin declarar:** la consulta no declara `$simular`, a propósito. Existe solo para que Apollo trate el modo demostración como otra consulta y vuelva a pedir. El mock no la lee (lee el encabezado), y **en uso normal no se envía**: el hook solo la agrega con `?simular=graphql`. Una prueba comprueba que sin modo demostración no se envía el encabezado, y el comentario del hook lo explica.
 
 ## Cobertura de las pruebas E2E
 

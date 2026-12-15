@@ -13,9 +13,10 @@ import { registrarErrorApi } from '../services/mensajes.js'
 function useConsultaGraphql(consulta, { variables, simular, interpretar, contexto }) {
   const simularError = simular === 'graphql'
   const { data, loading, error, refetch } = useQuery(consulta, {
-    // Activar el modo demostración con los datos a la vista no remonta el componente, y Apollo no vuelve
-    // a pedir si solo cambian context y fetchPolicy: la variable simular hace que sea otra consulta.
-    // La consulta no la declara, así que no cambia dónde guarda Apollo los datos en su caché.
+    // La variable simular NO está declarada en la consulta, a propósito. Existe solo para el modo
+    // demostración: activarlo con los datos a la vista no remonta el componente, y Apollo no vuelve a
+    // pedir si solo cambian context y fetchPolicy; con otra variable es otra consulta y sí pide. Como la
+    // consulta no la declara, no cambia dónde guarda Apollo los datos. En uso normal no se envía.
     variables: simularError ? { ...variables, simular } : variables,
     // Modo demostración (solución de S8): el mock responde un error GraphQL al ver este encabezado.
     // network-only para que la caché no tape el error simulado con datos guardados.
