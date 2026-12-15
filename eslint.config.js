@@ -45,6 +45,11 @@ export default defineConfig([
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: 'No insertes HTML sin escapar: arma el contenido con componentes de React.',
         },
+        {
+          // Tailwind en todo el sitio: los estilos van como clases, nunca en línea
+          selector: "JSXAttribute[name.name='style']",
+          message: 'Usa clases de Tailwind, no style= en línea.',
+        },
       ],
       // Un console.log olvidado es ruido; los avisos (warn) y errores (error) sí se permiten
       'no-console': ['warn', { allow: ['warn', 'error'] }],

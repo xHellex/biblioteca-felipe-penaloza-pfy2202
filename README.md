@@ -19,6 +19,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | API REST simulada y datos con fechas relativas (B4) | 169 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 240 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | API GraphQL simulada, Apollo y modo demostración (B6) | 307 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Componentes con Tailwind (B7) | 359 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -62,6 +63,25 @@ Las reglas del caso viven en `src/dominio/`, como **funciones puras**: no leen l
 **Los bordes probados:** un préstamo que vence mañana, hoy y ayer; el cambio de día a la medianoche de Chile y no a la de UTC, en verano (UTC−3) y en invierno (UTC−4); el último día del año en Chile, cuando en UTC ya es el siguiente; un libro devuelto con atraso; y los ISBN inválidos por el dígito verificador, por un dígito cambiado, por el largo (12, 14 y un ISBN-10), por el prefijo y por tener letras o guiones.
 
 **El ISBN se muestra sin guiones.** Dividir un ISBN-13 en sus partes (`978-84-376-0494-7`) depende de rangos que asigna la agencia internacional del ISBN para cada país y editorial; partirlo en posiciones fijas daría guiones incorrectos. Los 13 dígitos seguidos son una forma válida de escribirlo.
+
+## Componentes
+
+Los componentes (`src/components/`) siguen el diseño atómico y solo muestran lo que reciben: los datos llegan desde las páginas (paso B8).
+
+| Nivel | Componentes |
+| :--- | :--- |
+| Átomos | `Boton`, `Esqueleto`, `Icono`, `Insignia`, `EstadoPrestamo`, `Fecha` |
+| Moléculas | `TarjetaLibro`, `AvisoLimite`, `SelectorGenero`, `CampoBusqueda`, `FiltroEstado`, `Tabla` (con `Fila`, `Celda` y `EsqueletoTabla`) y `MensajeEstado` (heredado de S8) |
+| Organismos | `CatalogoGenero`, `ListaPrestamos`, `ListaPrestatarios`, `ListaUsuarios` y `ResumenBiblioteca` |
+
+- **Tailwind en todo el sitio, sin `style=`.** El lint lo controla: una regla de `no-restricted-syntax` rechaza el atributo `style` en el JSX (comprobado agregando uno a propósito). Las clases comunes (`.btn`, `.control`) están en `index.css`, en la capa `components`.
+- **Los estados del préstamo se leen como texto,** no solo por el color: "Activo", "Atrasado" y "Devuelto", cada uno con un ícono decorativo (`aria-hidden`). Las pruebas comprueban que los tres textos son distintos y que el ícono no se lee aparte.
+- **Las copias, como "2 de 5 disponibles"** (en singular, "1 de 1 disponible"). Las marcas de colores bajo el texto son decorativas; si no queda ninguna copia, la tarjeta también lo dice: "Sin copias disponibles".
+- **Las tablas pasan a tarjetas en móvil.** Es la misma tabla en el DOM, no dos copias. En pantallas chicas cada fila se ve como tarjeta y cada celda muestra su etiqueta; los roles explícitos (`table`, `row`, `cell`) conservan la tabla para los lectores de pantalla aunque cambie su `display`, y la etiqueta de móvil es `aria-hidden` porque el encabezado de la columna ya la anuncia.
+- **Diseño responsivo:** el catálogo tiene 1, 2 o 3 columnas según el ancho, y los botones, listas y cuadros de texto miden al menos 44 px.
+- **Convenciones**, con su prueba: sin términos técnicos en los textos (también en `aria-label`, `title` y `alt`), y `data-testid` solo en lo que se repite (`tarjeta-libro`, `fila-prestamo`, `fila-prestatario`, `fila-usuario`).
+
+**Revisión visual (15-12-2026):** con una galería temporal de los componentes, servida por Vite con los datos del mock, Cypress tomó capturas en Chrome a 375 y 1280 px. Comprobó que no hay desplazamiento horizontal y que ningún botón, lista o cuadro de texto mide menos de 44 px. A 1280 px el catálogo queda en 3 columnas con las tablas completas; a 375 px, en una columna y con las tablas como tarjetas. La galería y las capturas se borraron después: las capturas definitivas son de las páginas (paso B12).
 
 ## Redux
 
