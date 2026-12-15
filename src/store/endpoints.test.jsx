@@ -147,6 +147,32 @@ describe('la caché de RTK Query', () => {
     expect(result.current.currentData).toBe(result.current.data)
   })
 
+  test('desmontar a mitad de la petición no la aborta: la respuesta queda en la caché y volver no pide de nuevo (feedback S4, punto 8)', async () => {
+    const peticiones = contarPeticiones()
+    let liberar
+    const enEspera = new Promise((resolver) => {
+      liberar = resolver
+    })
+    let senal
+    // Retiene la petición y después deja que responda el handler normal
+    servidor.use(http.get('*/api/libros', async ({ request }) => {
+      senal = request.signal
+      await enEspera
+    }, { once: true }))
+    const { unmount } = renderHook(() => useLibrosDeGeneroQuery({ generoId: 'historia' }), { wrapper: envoltorio })
+    await waitFor(() => expect(senal).toBeDefined())
+
+    unmount()
+    liberar()
+
+    await waitFor(() => expect(api.endpoints.librosDeGenero.select({ generoId: 'historia' })(store.getState()).data?.total).toBe(6))
+    expect(senal.aborted).toBe(false)
+    const { result } = renderHook(() => useLibrosDeGeneroQuery({ generoId: 'historia' }), { wrapper: envoltorio })
+    expect(result.current).toMatchObject({ isLoading: false, isFetching: false })
+    expect(result.current.data.total).toBe(6)
+    expect(peticiones.rest).toBe(1)
+  })
+
   test(`keepUnusedDataFor: sin nadie que los use, los datos quedan ${300} segundos y después se borran`, async () => {
     expect(SEGUNDOS_EN_CACHE).toBe(300)
     const suscripcion = pedir('librosDeGenero', { generoId: 'teatro' })

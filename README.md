@@ -17,7 +17,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Arranque con Redux (RTK Query) y Apollo (B2) | 72 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Dominio: fechas, préstamos, copias e ISBN (B3) | 113 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | API REST simulada y datos con fechas relativas (B4) | 169 | 100 % | 100 % | 100 % | 100 % | 90 % |
-| 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 239 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 15-12-2026 | Redux: filtros, selectores, RTK Query y el género en la URL (B5) | 240 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -87,6 +87,7 @@ Cada endpoint declara un `responseSchema`. Los validadores están escritos a man
 - **`isLoading` frente a `isFetching`:** `isLoading` solo es verdadero en la primera carga (sin datos todavía, muestra el esqueleto). Al cambiar de género, `isFetching` es verdadero mientras `data` conserva los libros anteriores, para mostrar "Actualizando…" sin vaciar la vista. `currentData` distingue si los datos son del género pedido.
 - **`keepUnusedDataFor: 300`** (5 minutos; el valor por defecto de RTK Query es 60 segundos). La biblioteca es de solo lectura y cada respuesta pesa pocos kB (10 libros como máximo), así que conviene que volver al catálogo o a un género ya visto responda al tiro, sin otra petición ni esqueleto de carga. Pasados los 5 minutos sin que ninguna vista los use, los datos se borran y la memoria no crece con la sesión. Una prueba con temporizadores falsos comprueba que siguen a los 299 s y se borran a los 300 s.
 - **Un store nuevo por prueba**, para que la caché de una prueba no responda en la siguiente.
+- **Al salir de una vista no se aborta la petición; su respuesta se reutiliza.** El punto 8 del feedback de la formativa S4 pidió cancelar las peticiones pendientes al salir de una vista, y en S5 a S8 se hizo con un `AbortController` en el *cleanup* del hook REST. Con RTK Query cambia el enfoque: al desmontarse, el componente solo cancela su suscripción y la petición termina igual. La respuesta queda en la caché (`keepUnusedDataFor`), así que si la persona vuelve a la vista dentro de 5 minutos la ve al tiro, sin otra petición. Lo que buscaba el punto 8 sigue cubierto: un componente desmontado no recibe datos ni muestra errores, cada género tiene su propia entrada en la caché (una respuesta tardía no pisa la de otro) y una falla sin nadie suscrito no aparece en pantalla. Una prueba retiene la petición, desmonta la vista, comprueba que la señal no se abortó y que, al volver, los datos están sin una segunda petición. `baseQueryRest` igual trata un `abort()` explícito como `cancelada`, sin registrarlo como falla.
 
 ### El género en la URL, sin ciclos
 
