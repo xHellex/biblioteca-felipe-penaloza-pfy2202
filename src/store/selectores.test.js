@@ -1,4 +1,3 @@
-import { AHORA_PRUEBAS } from '../mocks/node.js'
 import {
   normalizar, seleccionarBusqueda, seleccionarEstadoPrestamos, seleccionarGeneroId,
   seleccionarLibrosFiltrados, seleccionarPrestamosFiltrados,
@@ -10,12 +9,12 @@ const libros = [
   { id: 'desolacion', titulo: 'Desolación', autor: 'Gabriela Mistral' },
   { id: 'tala', titulo: 'Tala', autor: 'Gabriela Mistral' },
 ]
-// Hoy en las pruebas: 2030-12-11
+// El estado lo calcula la API (estadoPrestamo con su reloj); el selector solo filtra
 const prestamos = [
-  { id: 'p1', fechaDevolucionPrevista: '2030-12-12', fechaDevuelto: null },
-  { id: 'p2', fechaDevolucionPrevista: '2030-12-11', fechaDevuelto: null },
-  { id: 'p3', fechaDevolucionPrevista: '2030-12-10', fechaDevuelto: null },
-  { id: 'p4', fechaDevolucionPrevista: '2030-11-01', fechaDevuelto: '2030-11-03' },
+  { id: 'p1', estado: 'activo' },
+  { id: 'p2', estado: 'activo' },
+  { id: 'p3', estado: 'atrasado' },
+  { id: 'p4', estado: 'devuelto' },
 ]
 
 describe('selectores simples', () => {
@@ -64,30 +63,29 @@ describe('seleccionarLibrosFiltrados(estado, libros)', () => {
   })
 })
 
-describe('seleccionarPrestamosFiltrados(estado, prestamos, ahora)', () => {
-  const ids = (estadoPrestamos) => seleccionarPrestamosFiltrados(conFiltros({ estadoPrestamos }), prestamos, AHORA_PRUEBAS)
-    .map(({ id, estado }) => `${id}:${estado}`)
+describe('seleccionarPrestamosFiltrados(estado, prestamos)', () => {
+  const ids = (estadoPrestamos) => seleccionarPrestamosFiltrados(conFiltros({ estadoPrestamos }), prestamos).map(({ id }) => id)
 
-  test('agrega a cada préstamo su estado, calculado con el reloj recibido', () => {
-    expect(ids('todos')).toEqual(['p1:activo', 'p2:activo', 'p3:atrasado', 'p4:devuelto'])
+  test('todos: los préstamos tal como llegan, con el estado que calculó la API', () => {
+    expect(seleccionarPrestamosFiltrados(conFiltros({}), prestamos)).toEqual(prestamos)
   })
 
-  test('activos: los que están dentro del plazo (incluido el que vence hoy)', () => {
-    expect(ids('activos')).toEqual(['p1:activo', 'p2:activo'])
+  test('activos: los que están dentro del plazo', () => {
+    expect(ids('activos')).toEqual(['p1', 'p2'])
   })
 
   test('atrasados: los que no volvieron y ya vencieron', () => {
-    expect(ids('atrasados')).toEqual(['p3:atrasado'])
+    expect(ids('atrasados')).toEqual(['p3'])
   })
 
   test('mientras llegan los datos devuelve una lista vacía', () => {
-    expect(seleccionarPrestamosFiltrados(conFiltros({}), undefined, AHORA_PRUEBAS)).toEqual([])
+    expect(seleccionarPrestamosFiltrados(conFiltros({}), undefined)).toEqual([])
   })
 
-  test('está memoizado con los mismos préstamos, el mismo reloj y el mismo filtro', () => {
+  test('está memoizado con los mismos préstamos y el mismo filtro', () => {
     const estado = conFiltros({ estadoPrestamos: 'atrasados' })
-    const primera = seleccionarPrestamosFiltrados(estado, prestamos, AHORA_PRUEBAS)
+    const primera = seleccionarPrestamosFiltrados(estado, prestamos)
 
-    expect(seleccionarPrestamosFiltrados({ filtros: { ...estado.filtros, busqueda: 'otra' } }, prestamos, AHORA_PRUEBAS)).toBe(primera)
+    expect(seleccionarPrestamosFiltrados({ filtros: { ...estado.filtros, busqueda: 'otra' } }, prestamos)).toBe(primera)
   })
 })

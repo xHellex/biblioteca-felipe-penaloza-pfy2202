@@ -90,7 +90,7 @@ El store (`src/store/`) guarda dos cosas: **los filtros de la interfaz** (el sli
 | Pieza | Qué hace |
 | :--- | :--- |
 | `filtrosSlice.js` | `generoId` (el género del catálogo), `busqueda` y `estadoPrestamos` (`todos`, `activos` o `atrasados`). Los reducers devuelven un estado nuevo; un estado de préstamos desconocido no cambia nada |
-| `selectores.js` | `seleccionarLibrosFiltrados(estado, libros)` busca en el título y el autor sin importar mayúsculas ni tildes; `seleccionarPrestamosFiltrados(estado, prestamos, ahora)` agrega a cada préstamo su estado (con el reloj recibido) y filtra por el elegido. Son **memoizados** con `createSelector`: con los mismos datos y el mismo filtro devuelven la misma lista, y una prueba revisa que cambiar otro filtro no los recalcule |
+| `selectores.js` | `seleccionarLibrosFiltrados(estado, libros)` busca en el título y el autor sin importar mayúsculas ni tildes; `seleccionarPrestamosFiltrados(estado, prestamos)` filtra por el estado elegido usando el `estado` que calcula la API (con `estadoPrestamo` y su reloj): la interfaz no recalcula fechas, así hay una sola fuente y la app no necesita un reloj propio. Son **memoizados** con `createSelector`: con los mismos datos y el mismo filtro devuelven la misma lista, y una prueba revisa que cambiar otro filtro no los recalcule |
 | `api.js` | RTK Query: `generos`, `librosDeGenero` (pide `limite=10`), `libro`, `usuarios`, `usuario` y `resumen`, con los hooks `useGenerosQuery`, `useLibrosDeGeneroQuery`, etc. Cada uno acepta `simular` para el modo demostración |
 | `esquemas.js` | Un validador por respuesta, en el formato de [Standard Schema](https://standardschema.dev) |
 

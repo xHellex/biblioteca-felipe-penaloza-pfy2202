@@ -1,5 +1,4 @@
 import { createSelector } from '@reduxjs/toolkit'
-import { estadoPrestamo } from '../dominio/prestamos.js'
 
 export const seleccionarGeneroId = (estado) => estado.filtros.generoId
 export const seleccionarBusqueda = (estado) => estado.filtros.busqueda
@@ -26,13 +25,11 @@ export const seleccionarLibrosFiltrados = createSelector(
 const ESTADO_DEL_FILTRO = { activos: 'activo', atrasados: 'atrasado' }
 
 /**
- * Los préstamos con su estado (activo, atrasado o devuelto) según el reloj, filtrados por el estado
- * elegido. ahora tiene que ser estable entre renderizados (por ejemplo, con useState) para que la
- * memoización sirva.
+ * Los préstamos filtrados por el estado elegido (todos, activos o atrasados). El estado de cada
+ * préstamo lo calcula la API con estadoPrestamo y su reloj: la interfaz no recalcula fechas, así
+ * hay una sola fuente y la app no necesita un reloj propio.
  */
 export const seleccionarPrestamosFiltrados = createSelector(
-  [(_estado, prestamos) => prestamos, (_estado, _prestamos, ahora) => ahora, seleccionarEstadoPrestamos],
-  (prestamos = [], ahora, filtro) => prestamos
-    .map((prestamo) => ({ ...prestamo, estado: estadoPrestamo(prestamo, ahora) }))
-    .filter((prestamo) => filtro === 'todos' || prestamo.estado === ESTADO_DEL_FILTRO[filtro]),
+  [(_estado, prestamos) => prestamos, seleccionarEstadoPrestamos],
+  (prestamos = [], filtro) => prestamos.filter((prestamo) => filtro === 'todos' || prestamo.estado === ESTADO_DEL_FILTRO[filtro]),
 )
