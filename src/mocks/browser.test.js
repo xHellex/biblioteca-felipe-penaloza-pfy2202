@@ -2,7 +2,7 @@ import { setupWorker } from 'msw/browser'
 import { worker } from './browser.js'
 import { crearHandlers } from './handlers/index.js'
 
-// setupWorker necesita un Service Worker (jsdom no lo tiene): se reemplaza por uno que devuelve lo que recibe
+// El setupWorker real necesita un Service Worker (jsdom no lo tiene): se reemplaza por uno que devuelve lo que recibe
 jest.mock('msw/browser', () => ({ setupWorker: jest.fn((...handlers) => ({ handlers })) }))
 // Los handlers reales, espiados para ver con qué reloj se arman
 jest.mock('./handlers/index.js', () => {

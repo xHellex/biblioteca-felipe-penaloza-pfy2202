@@ -7,7 +7,7 @@ let fallas = 0
 
 for (const zona of ZONAS) {
   const { status } = spawnSync('npx', ['jest', '--silent'], { stdio: 'ignore', env: { ...process.env, TZ: zona }, shell: true })
-  console.log(`${zona}: ${status === 0 ? 'pasan' : 'FALLAN (para ver el detalle: TZ=' + zona + ' npx jest)'}`)
+  process.stdout.write(`${zona}: ${status === 0 ? 'pasan' : `FALLAN (para ver el detalle: TZ=${zona} npx jest)`}\n`)
   if (status !== 0) fallas += 1
 }
 

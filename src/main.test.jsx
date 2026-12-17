@@ -4,13 +4,13 @@ import { iniciarAplicacion } from './arranque.jsx'
 jest.mock('./arranque.jsx', () => ({ iniciarAplicacion: jest.fn() }))
 jest.mock('./index.css', () => ({}))
 
-test('main.jsx arranca la aplicación una vez, en el #root de index.html', () => {
-  document.body.innerHTML = '<div id="root"></div>'
+test('main.jsx arranca la aplicación una vez, en el #root de index.html', async () => {
+  const raiz = document.createElement('div')
+  raiz.id = 'root'
+  document.body.append(raiz)
 
-  jest.isolateModules(() => {
-    require('./main.jsx')
-  })
+  await import('./main.jsx')
 
   expect(iniciarAplicacion).toHaveBeenCalledTimes(1)
-  expect(iniciarAplicacion).toHaveBeenCalledWith({ contenedor: document.getElementById('root') })
+  expect(iniciarAplicacion).toHaveBeenCalledWith({ contenedor: raiz })
 })
