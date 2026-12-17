@@ -121,7 +121,7 @@ src/
 ├── App.jsx             Proveedores (store, Apollo, router) y las rutas con React.lazy
 ├── store/              Redux: crearStore, filtrosSlice, selectores, api (RTK Query) y esquemas
 ├── graphql/            Cliente Apollo, operaciones, errores e interpretación de las respuestas
-├── hooks/              useGeneroEnUrl, useConsultaGraphql y los de las páginas (usePagina)
+├── hooks/              useGeneroEnUrl, useConsultaGraphql, useLibroDeLaPagina y los de las páginas (usePagina)
 ├── dominio/            Reglas puras con el reloj inyectado: fechas, préstamos, copias e ISBN
 ├── components/         Atomic Design: atoms, molecules, organisms y templates
 ├── pages/              Una por ruta: Inicio, Catálogo, Libro, Personas, Persona y No encontrada
@@ -186,6 +186,7 @@ Los umbrales también se probaron: el de Jest con un archivo sin pruebas ([Cober
 | S8 (feedback, punto 1) | Reducir las exclusiones de cobertura y no forzar la zona horaria | Solo se excluyen las pruebas: `main.jsx`, `mocks/browser.js` y `config/entorno.js` se miden con pruebas propias, y `npm run test:tz` corre todo en 4 zonas ([Cobertura unitaria](#cobertura-unitaria)) |
 | S8 (feedback, punto 2) | `recargar` devuelve la promesa de `refetch()` | En GraphQL, `recargar()` devuelve una promesa que se cumple al terminar y nunca se rechaza: el error llega por `error` (JSDoc en `useConsultaGraphql.js`, 2 pruebas). En REST ya devolvía la de RTK Query, que tampoco se rechaza |
 | S8 (feedback, punto 3) | `DEMORA` en un módulo compartido, sin acoplar los handlers | `src/mocks/demora.js`; REST y GraphQL la importan de ahí. Una prueba de convenciones (`src/mocks/convenciones.test.js`) falla si un handler importa a otro: se comprobó con un import temporal de `graphql.js` a `rest.js` |
+| S8 (feedback, punto 4) | Dividir el componente de detalle extenso | `PaginaLibro`, que juntaba el libro de REST, el género, el título, la vuelta y los prestatarios de GraphQL, solo compone. El hook `useLibroDeLaPagina` resuelve el libro (desde el catálogo o por REST), el género, el título y la ruta de vuelta, con 5 pruebas: catálogo sin petición, enlace directo, state de otro libro, recarga e inexistente. `FichaLibro` muestra los datos o el estado de la consulta, con 4 pruebas. Las 12 mutaciones del hook y de la ficha hacen fallar alguna prueba |
 
 ## Arranque y proveedores
 
@@ -220,7 +221,7 @@ Los componentes (`src/components/`) siguen el diseño atómico y solo muestran l
 | :--- | :--- |
 | Átomos | `Boton`, `Esqueleto`, `Icono`, `Insignia`, `EstadoPrestamo`, `Fecha` |
 | Moléculas | `TarjetaLibro`, `AvisoLimite`, `SelectorGenero`, `CampoBusqueda`, `FiltroEstado`, `Tabla` (con `Fila`, `Celda` y `EsqueletoTabla`) y `MensajeEstado` (heredado de S8) |
-| Organismos | `CatalogoGenero`, `ListaPrestamos`, `ListaPrestatarios`, `ListaUsuarios` y `ResumenBiblioteca` |
+| Organismos | `CatalogoGenero`, `FichaLibro`, `ListaPrestamos`, `ListaPrestatarios`, `ListaUsuarios` y `ResumenBiblioteca` |
 
 - **Tailwind en todo el sitio, sin `style=`.** El lint lo controla: una regla de `no-restricted-syntax` rechaza el atributo `style` en el JSX (comprobado agregando uno a propósito). Las clases comunes (`.btn`, `.control`) están en `index.css`, en la capa `components`.
 - **Los estados del préstamo se leen como texto,** no solo por el color: "Activo", "Atrasado" y "Devuelto", cada uno con un ícono decorativo (`aria-hidden`). Las pruebas comprueban que los tres textos son distintos y que el ícono no se lee aparte.
@@ -489,7 +490,7 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 | **RF2:** como máximo 10 libros por género, con su aviso | 1 | `mocks/handlers/rest.test.js` (el límite en `request.url`), `store/esquemas.test.js` (más de 10 se rechaza), `store/endpoints.test.jsx`, `components/componentes.test.jsx` (`AvisoLimite`) |
 | **RF2:** un género sin libros | 1 | `components/componentes.test.jsx` (`CatalogoGenero`), `pages/flujos.test.jsx` (Teatro) |
 | **RF2:** las copias prestadas y disponibles | 1 y 2 | `dominio/copias.test.js`, `utils/formato.test.js`, `mocks/handlers/rest.test.js`, `mocks/handlers/graphql.test.js` |
-| **RF2:** el detalle de un libro y quién lo tiene | 2 | `mocks/handlers/graphql.test.js`, `components/componentes.test.jsx` (`ListaPrestatarios`), `pages/escenarios.test.jsx` |
+| **RF2:** el detalle de un libro y quién lo tiene | 2 | `mocks/handlers/graphql.test.js`, `components/componentes.test.jsx` (`ListaPrestatarios`), `components/organisms/FichaLibro.test.jsx`, `hooks/useLibroDeLaPagina.test.jsx`, `pages/escenarios.test.jsx` |
 | **Redux y React Router:** el género se conserva al navegar y al recargar, también con "Volver al catálogo" | 4 | `hooks/useGeneroEnUrl.test.jsx`, `pages/escenarios.test.jsx` (recarga y "Volver al catálogo"), `pages/rutas.test.jsx` |
 | **REST y GraphQL con errores:** mensajes sin lenguaje técnico, Reintentar y fallas aisladas | 5 | `store/api.test.js`, `hooks/useConsultaGraphql.test.js`, `components/molecules/MensajeEstado.test.jsx`, `pages/flujos.test.jsx`, `pages/inicio.test.jsx` |
 | **Diseño responsivo con Tailwind** | 6 | `components/componentes.test.jsx` (los roles de la tabla), `components/convenciones.test.jsx`; la revisión visual de B7 |
