@@ -185,6 +185,7 @@ Los umbrales también se probaron: el de Jest con un archivo sin pruebas ([Cober
 | S8 | Un 200 en HTML se trata como "sin servicio"; `location.state` sobrevive a la recarga; reloj inyectado; datos creíbles; `console.error` hace fallar Cypress | Heredado y aplicado en B2, B4, B8 y B11 |
 | S8 (feedback, punto 1) | Reducir las exclusiones de cobertura y no forzar la zona horaria | Solo se excluyen las pruebas: `main.jsx`, `mocks/browser.js` y `config/entorno.js` se miden con pruebas propias, y `npm run test:tz` corre todo en 4 zonas ([Cobertura unitaria](#cobertura-unitaria)) |
 | S8 (feedback, punto 2) | `recargar` devuelve la promesa de `refetch()` | En GraphQL, `recargar()` devuelve una promesa que se cumple al terminar y nunca se rechaza: el error llega por `error` (JSDoc en `useConsultaGraphql.js`, 2 pruebas). En REST ya devolvía la de RTK Query, que tampoco se rechaza |
+| S8 (feedback, punto 3) | `DEMORA` en un módulo compartido, sin acoplar los handlers | `src/mocks/demora.js`; REST y GraphQL la importan de ahí. Una prueba de convenciones (`src/mocks/convenciones.test.js`) falla si un handler importa a otro: se comprobó con un import temporal de `graphql.js` a `rest.js` |
 
 ## Arranque y proveedores
 

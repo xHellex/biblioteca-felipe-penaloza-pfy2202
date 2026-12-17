@@ -2,7 +2,7 @@ import { delay, graphql, HttpResponse } from 'msw'
 import { resumenCopias } from '../../dominio/copias.js'
 import { estadoPrestamo } from '../../dominio/prestamos.js'
 import { biblioteca } from '../datos/biblioteca.js'
-import { DEMORA } from './rest.js'
+import { DEMORA } from '../demora.js'
 
 // Acepta /graphql en cualquier origen y ruta base (desarrollo, GitHub Pages y Node en las pruebas)
 const api = graphql.link(/\/graphql$/)

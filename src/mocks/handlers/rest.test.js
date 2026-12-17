@@ -1,4 +1,3 @@
-import { DEMORA } from './rest.js'
 import { resumenCopias } from '../../dominio/copias.js'
 import { estadoPrestamo } from '../../dominio/prestamos.js'
 import { biblioteca } from '../datos/biblioteca.js'
@@ -179,17 +178,5 @@ describe('modo demostración en todas las rutas REST', () => {
 
   test.each(rutas)('%s: ?simular=red → la petición falla', async (ruta) => {
     await expect(fetch(`http://localhost/${conSimular(ruta, 'red')}`)).rejects.toThrow()
-  })
-})
-
-describe('demora del mock', () => {
-  test('responde sin demora en las pruebas y con demora en el navegador (se ven los estados de carga)', async () => {
-    expect(DEMORA).toBe(0)
-
-    await jest.isolateModulesAsync(async () => {
-      jest.doMock('../../config/entorno.js', () => ({ MODO: 'development' }))
-      const enNavegador = await import('./rest.js')
-      expect(enNavegador.DEMORA).toBeGreaterThan(0)
-    })
   })
 })

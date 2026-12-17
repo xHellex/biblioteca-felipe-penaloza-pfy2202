@@ -1,12 +1,9 @@
 import { delay, http, HttpResponse } from 'msw'
-import { MODO } from '../../config/entorno.js'
 import { resumenCopias } from '../../dominio/copias.js'
 import { hoyEnChile } from '../../dominio/fechas.js'
 import { estadoPrestamo } from '../../dominio/prestamos.js'
 import { biblioteca } from '../datos/biblioteca.js'
-
-// Demora realista en el navegador, para que se vean los estados de carga; en las pruebas no se espera
-export const DEMORA = MODO === 'test' ? 0 : 400
+import { DEMORA } from '../demora.js'
 
 /** El "servidor" entrega como máximo 10 libros por género, aunque se pidan más. */
 export const LIMITE_LIBROS = 10
