@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom'
+import { configure } from '@testing-library/react'
 import { servidor } from '../src/mocks/node.js'
+
+// findBy y waitFor esperan hasta 3 s (por defecto, 1 s). Las pruebas de páginas tardan 0,4 a 0,5 s y,
+// con la CPU ocupada por varios procesos de Jest, dos fallaron una vez por llegar al segundo (ver README)
+configure({ asyncUtilTimeout: 3000 })
 
 // El "backend" de las pruebas es MSW con los mismos handlers del navegador.
 // onUnhandledRequest: 'error' → una petición sin simular hace fallar la prueba.

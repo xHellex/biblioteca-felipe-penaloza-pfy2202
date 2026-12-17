@@ -418,6 +418,28 @@ Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabe
 | 18 | 91 % | 90,76 % | Pasa (salida 0) |
 | Sin el archivo | 100 % | 100 % | Pasa (salida 0) |
 
+### Corrección preventiva: espera de 3 s en findBy y waitFor
+
+El 15-12-2026, en una corrida con cobertura, fallaron una vez dos pruebas que abren la página de una persona: "/usuarios/u-01 muestra su título" (`rutas.test.jsx`) y "un state de otra persona no se usa" (`escenarios.test.jsx`). No volvieron a fallar. Para buscar la causa (17-12-2026):
+
+| Corridas de `npx jest --coverage` | Resultado |
+| :--- | :--- |
+| 25 con caché y procesos por defecto, y 25 con `--maxWorkers=1` | 50 de 50 en verde (426 pruebas cada una) |
+| 5 con la caché vacía (`npx jest --clearCache` antes de cada una) y procesos por defecto, más 2 con `--maxWorkers=1` | 7 de 7 en verde |
+
+Revisión a mano: cada prueba usa un store de Redux y un cliente Apollo nuevos, `test/setup.js` llama a `resetHandlers()` de MSW, y los temporizadores falsos (una sola prueba) se restauran en un `finally`. No hay estado compartido entre pruebas.
+
+Duración de las dos pruebas (`--json`, en ms):
+
+| Prueba | Caché vacía | Con caché |
+| :--- | :-: | :-: |
+| /usuarios/u-01 muestra su título | 371 y 371 | 423 y 412 |
+| un state de otra persona no se usa | 397 y 494 | 422 y 388 |
+
+**Causa probable, no confirmada.** La falla no reapareció en 61 corridas, y la caché vacía no alarga estas pruebas, así que la hipótesis de la transformación sin caché quedó descartada. Lo que sí se mantiene: cada una espera con `findBy`, que por defecto se rinde a 1 s, y ya ocupa entre el 40 y el 50 % de ese segundo. La falla ocurrió con la CPU cargada. La CI también corre Jest en paralelo.
+
+**Corrección:** `configure({ asyncUtilTimeout: 3000 })` en `test/setup.js`. `findBy` y `waitFor` siguen terminando apenas se cumple la condición, así que las pruebas no se alargan. Ninguna prueba depende de que una espera se agote. Después del cambio, las 7 corridas con la caché vacía (5 con procesos por defecto y 2 con `--maxWorkers=1`) pasaron.
+
 ## Pruebas E2E y matriz de requisitos
 
 Seis flujos de Cypress (`cypress/e2e/`), más la prueba de humo, sobre el build de producción con MSW en el navegador. Las reglas son las de S7 y S8:
