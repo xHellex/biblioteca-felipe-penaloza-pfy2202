@@ -28,6 +28,14 @@ describe('estadoPrestamo: activo, atrasado o devuelto, según el reloj recibido'
     expect(estadoPrestamo(prestamo('2030-12-11'), new Date('2030-12-12T03:00:00Z'))).toBe('atrasado')
   })
 
+  test('a las 23:30 de Chile del día que vence → activo (en UTC ya es el día siguiente)', () => {
+    expect(estadoPrestamo(prestamo('2030-12-11'), new Date('2030-12-12T02:30:00Z'))).toBe('activo')
+  })
+
+  test('a las 00:30 de Chile del día siguiente → atrasado', () => {
+    expect(estadoPrestamo(prestamo('2030-12-11'), new Date('2030-12-12T03:30:00Z'))).toBe('atrasado')
+  })
+
   test('en invierno (UTC−4), el día también termina a la medianoche de Chile', () => {
     expect(estadoPrestamo(prestamo('2030-07-14'), new Date('2030-07-15T03:59:59Z'))).toBe('activo')
     expect(estadoPrestamo(prestamo('2030-07-14'), new Date('2030-07-15T04:00:00Z'))).toBe('atrasado')

@@ -400,14 +400,18 @@ Se mantiene la solución de S8. Con `?simular=graphql`, el hook envía el encabe
 
 ## Cobertura unitaria
 
-`npm run test:coverage` mide **todo `src/`**, también los archivos que ninguna prueba importa, y exige **90 %** en sentencias, ramas, funciones y líneas (`coverageThreshold` en `jest.config.js`; la instrucción pide 70 %). Hoy está en **100 %** en las cuatro (550 sentencias, 358 ramas, 221 funciones, 434 líneas). No hay comentarios `istanbul ignore`: lo único que no se mide son las 4 exclusiones de `collectCoverageFrom`.
+`npm run test:coverage` mide **todo `src/`**, también los archivos que ninguna prueba importa, y exige **90 %** en sentencias, ramas, funciones y líneas (`coverageThreshold` en `jest.config.js`; la instrucción pide 70 %). Hoy está en **100 %** en las cuatro. No hay comentarios `istanbul ignore`, y **la única exclusión son los propios archivos de prueba** (`!src/**/*.test.{js,jsx}`).
 
-| Exclusión | Por qué | Qué lo cubre |
+**Feedback de S8, punto 1.** En S8 había 3 exclusiones más y una zona horaria forzada. Ahora se miden los tres archivos y la zona ya no está forzada:
+
+| Antes (S8) | Ahora | Prueba |
 | :--- | :--- | :--- |
-| `src/**/*.test.{js,jsx}` | Son las pruebas, no el código de la app | — |
-| `src/main.jsx` | Es el punto de entrada del navegador: una línea que llama a `iniciarAplicacion` con el `#root` de `index.html` | Toda la lógica está en `src/arranque.jsx`, medido al 100 % (inicio, falla del arranque y registro). Cypress carga `main.jsx` en cada prueba, y cuenta en la cobertura E2E |
-| `src/mocks/browser.js` | Crea el worker de MSW con `setupWorker`, que necesita un Service Worker; jsdom no lo tiene | Usa los mismos handlers (`crearHandlers`) que las pruebas de Jest con `msw/node` (`src/mocks/node.js`), medidos al 100 %. En el navegador lo ejercitan Cypress y el recorrido manual |
-| `src/config/entorno.js` | Lee `import.meta.env` (Vite), que Jest no entiende. Solo tiene lecturas, sin lógica | En Jest se cambia por `test/entorno.jest.js` (`moduleNameMapper`). Lo que se calcula con esos valores (`resolverBaseApi`, `rutaBaseRouter`) está en funciones con prueba que los reciben. Cuenta en la cobertura E2E |
+| `src/main.jsx` excluido | Se mide | `src/main.test.jsx`: con el arranque reemplazado, comprueba que `main.jsx` llama una vez a `iniciarAplicacion` con el `#root` de `index.html` |
+| `src/mocks/browser.js` excluido (jsdom no tiene Service Worker) | Se mide | `src/mocks/browser.test.js`: con `setupWorker` reemplazado, comprueba que el worker se arma con los mismos handlers compartidos (`crearHandlers`, REST y GraphQL) que usan las pruebas, y con el reloj real |
+| `src/config/entorno.js` excluido y cambiado por `test/entorno.jest.js` (`moduleNameMapper`), porque Jest no entiende `import.meta.env` | Se mide tal cual; `test/entorno.jest.js` y el `moduleNameMapper` se borraron | `src/config/entorno.test.js`. Un plugin propio de `babel.config.cjs`, **solo para pruebas** (Vite no lee ese archivo), cambia `import.meta` por `{ env: { BASE_URL: '/', MODE: 'test' } }` en el código de la app |
+| `process.env.TZ = 'America/Santiago'` en `jest.config.js` | Sin zona forzada | `npm run test:tz` corre todas las pruebas en UTC, Santiago, Tokio y Honolulu: pasan en las cuatro. Dos pruebas del dominio fijan el límite del día: a las 23:30 de Chile del día que vence el préstamo está activo, y a las 00:30 del día siguiente, atrasado |
+
+Cada prueba nueva se comprobó rompiendo lo que vigila: `main.jsx` con otro contenedor, el worker sin un handler o con el reloj de las pruebas, el plugin con otro modo y el día calculado en UTC. En los cinco casos falló. `test:tz` también se comprobó con una prueba temporal que dependía de la zona del equipo: falló en UTC, Tokio y Honolulu, y pasó en Santiago.
 
 **El umbral corta (comprobado el 15-12-2026, paso B10):** se agregó un archivo temporal con funciones sin pruebas y se borró después.
 
