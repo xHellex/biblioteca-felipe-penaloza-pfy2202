@@ -28,14 +28,15 @@ Sistema de consulta para la biblioteca comunitaria "Lecturas para Todos": las pe
 
 Las fechas de los préstamos se calculan desde el día de hoy (en Chile), así que siempre hay préstamos al día, uno que vence hoy y otros atrasados. Las pruebas fijan el día en el 11-12-2030 (ver [Fechas relativas](#fechas-relativas)).
 
-## Resultado (15-12-2026)
+## Resultado (17-12-2026)
 
 | Comprobación | Resultado |
 | :--- | :--- |
 | `npm run lint` | Sin errores ni advertencias (`--max-warnings 0`) |
-| `npm run test:coverage` | 426 pruebas en 39 archivos. **100 %** en sentencias (550), ramas (358), funciones (221) y líneas (434); umbral obligatorio del 90 % |
+| `npm run test:coverage` | 448 pruebas en 46 archivos. **100 %** en sentencias (557), ramas (358), funciones (226) y líneas (439); umbral obligatorio del 90 %. Solo se excluyen los archivos de prueba |
+| `npm run test:tz` | Todas las pruebas pasan en UTC, Santiago, Tokio y Honolulu |
 | `npm run e2e` y `npm run e2e:electron` | 7 archivos, 8 pruebas: pasan en Chrome 158 y en Electron 150, sin reintentos |
-| `npm run e2e:cobertura` | **91,72 %** de las sentencias (399 de 435), 86,64 % de las ramas, 97,54 % de las funciones y 92,41 % de las líneas; umbral obligatorio del 60 % |
+| `npm run e2e:cobertura` | **91,3 %** de las sentencias (399 de 437), 86,64 % de las ramas, 96,41 % de las funciones y 92,44 % de las líneas; umbral obligatorio del 60 % |
 | `npm run build` | Ningún archivo pasa de 500 kB (el mayor, el de MSW con los datos, 452 kB) |
 | GitHub Actions | Se completa al publicar el repositorio |
 
@@ -93,6 +94,11 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 15-12-2026 | Flujos E2E y matriz de requisitos (B11; Jest sin cambios, E2E 91,64 % de sentencias) | 415 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | El filtro "Activos" pasa a "Al día", con el conteo de cada opción | 418 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 15-12-2026 | Solo lectura y sin inicio de sesión; el conteo de peticiones de cada vista (B12) | 426 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 17-12-2026 | Espera de 3 s en findBy y waitFor, tras investigar dos fallas intermitentes | 426 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 17-12-2026 | Feedback de S8, punto 1: sin exclusiones salvo las pruebas, sin zona forzada y `test:tz` (B13) | 432 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 17-12-2026 | Feedback de S8, punto 2: `recargar` de GraphQL devuelve una promesa (B13) | 434 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 17-12-2026 | Feedback de S8, punto 3: `DEMORA` compartida y handlers independientes (B13) | 439 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 17-12-2026 | Feedback de S8, punto 4: `useLibroDeLaPagina` y `FichaLibro` (B13) | 448 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -445,7 +451,7 @@ Duración de las dos pruebas (`--json`, en ms):
 
 **Causa probable, no confirmada.** La falla no reapareció en 61 corridas, y la caché vacía no alarga estas pruebas, así que la hipótesis de la transformación sin caché quedó descartada. Lo que sí se mantiene: cada una espera con `findBy`, que por defecto se rinde a 1 s, y ya ocupa entre el 40 y el 50 % de ese segundo. La falla ocurrió con la CPU cargada. La CI también corre Jest en paralelo.
 
-**Corrección:** `configure({ asyncUtilTimeout: 3000 })` en `test/setup.js`. `findBy` y `waitFor` siguen terminando apenas se cumple la condición, así que las pruebas no se alargan. Ninguna prueba depende de que una espera se agote. Después del cambio, las 7 corridas con la caché vacía (5 con procesos por defecto y 2 con `--maxWorkers=1`) pasaron.
+**Corrección:** `configure({ asyncUtilTimeout: 3000 })` en `test/setup.js`. `findBy` y `waitFor` siguen terminando apenas se cumple la condición, así que las pruebas no se alargan. Ninguna prueba depende de que una espera se agote. Después del cambio, las 7 corridas con la caché vacía (5 con procesos por defecto y 2 con `--maxWorkers=1`) pasaron. Al terminar B13 (448 pruebas), otras 10 corridas seguidas de `npx jest --coverage` pasaron todas.
 
 ## Pruebas E2E y matriz de requisitos
 
@@ -496,7 +502,7 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 | **Diseño responsivo con Tailwind** | 6 | `components/componentes.test.jsx` (los roles de la tabla), `components/convenciones.test.jsx`; la revisión visual de B7 |
 | **Solo lectura, sin inicio de sesión** | Todos | La API simulada solo tiene rutas `GET` y consultas GraphQL (`mocks/handlers/`), sin formularios que escriban |
 
-**Navegadores (15-12-2026):** los 7 archivos (8 pruebas) pasan en Chrome 158 y en Electron 150, sin reintentos (`CYPRESS_RETRIES=0`).
+**Navegadores (15-12-2026, repetido el 17-12-2026 después de B13):** los 7 archivos (8 pruebas) pasan en Chrome 158 y en Electron 150, sin reintentos (`CYPRESS_RETRIES=0`).
 
 ## Integración continua (GitHub Actions)
 
@@ -530,14 +536,14 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 - El umbral corta: con un umbral por encima del valor medido (61 % frente a 60,86 %), `nyc check-coverage` terminó con el código 1, y con el 60 % terminó con 0.
 - El build normal (`npm run build`) no contiene `__coverage__`. El trabajo "Build de producción y prueba de humo" de GitHub Actions lo revisa en cada push: hace el build y falla si encuentra `__coverage__` en `dist/`. Se probó la comprobación en los dos sentidos: pasa con `npm run build` y falla con `npm run build:e2e`.
 
-**Resultado (15-12-2026, paso B12):** con la prueba de humo y los 6 flujos, `npm run e2e:cobertura` pasa el umbral:
+**Resultado (17-12-2026, después de B13):** con la prueba de humo y los 6 flujos, `npm run e2e:cobertura` pasa el umbral. En B12 eran 91,72 % de 435 sentencias; B13 sumó 2 sentencias y 4 funciones. Las 2 funciones nuevas que las E2E no recorren son las de la promesa de `recargar` en GraphQL, que solo corren al pulsar Reintentar.
 
 | Métrica | Cobertura E2E | Umbral |
 | :--- | :-: | :-: |
-| Sentencias | 91,72 % (399 de 435) | 60 % |
+| Sentencias | 91,3 % (399 de 437) | 60 % |
 | Ramas | 86,64 % (279 de 322) | Sin umbral |
-| Funciones | 97,54 % (159 de 163) | 60 % |
-| Líneas | 92,41 % (329 de 356) | 60 % |
+| Funciones | 96,41 % (161 de 167) | 60 % |
+| Líneas | 92,44 % (330 de 357) | 60 % |
 
 Lo que las E2E no recorren, a propósito: la falla del arranque (`arranque.jsx`, `FallaArranque.jsx`: haría falta romper MSW en el navegador), los errores de red y de forma de `clienteRest.js` y la lectura de cada código de error de GraphQL (`graphql/errores.js`). Todo eso está al 100 % en Jest.
 
