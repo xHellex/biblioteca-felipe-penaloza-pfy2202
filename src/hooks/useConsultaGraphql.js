@@ -44,10 +44,14 @@ function useConsultaGraphql(consulta, { variables, simular, interpretar, context
     error: loading ? null : errorApi,
     cargando: loading && !datos,
     actualizando: loading && Boolean(datos),
-    // Apollo 4 maneja el rechazo de refetch y el error llega por `error`: la promesa no se devuelve
-    recargar: () => {
-      refetch()
-    },
+    /**
+     * Vuelve a pedir la consulta. Devuelve una promesa que se cumple cuando la recarga termina, para
+     * esperarla o encadenar otra acción (feedback de S8, punto 2). Nunca se rechaza: si la recarga falla,
+     * el error llega por `error`, ya traducido y registrado, igual que en la primera carga. Así el botón
+     * Reintentar puede llamarla sin esperar y no queda una promesa rechazada sin manejar.
+     * @returns {Promise<undefined>}
+     */
+    recargar: () => refetch().then(() => undefined, () => undefined),
   }
 }
 

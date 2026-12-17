@@ -180,10 +180,11 @@ Los umbrales también se probaron: el de Jest con un archivo sin pruebas ([Cober
 | S4 (punto 8) | Salir de una vista | RTK Query no aborta la petición: la respuesta queda en la caché y se reutiliza ([Caché](#caché)) |
 | S4 | Tabla de escenarios de carga con conteo de peticiones | [Tabla de escenarios de carga](#tabla-de-escenarios-de-carga) |
 | S5 | Capturas con navegador, tamaño y fecha; registro de pruebas | [Capturas](#capturas) y [Registro de pruebas](#registro-de-pruebas) |
-| S6 | Ramas sin cobertura | [Cobertura unitaria](#cobertura-unitaria): 100 % en ramas y las exclusiones explicadas |
+| S6 | Ramas sin cobertura | [Cobertura unitaria](#cobertura-unitaria): 100 % en ramas, sin exclusiones salvo las pruebas |
 | S7 | Sin `innerHTML`, sin `catch` vacío, URL sobre una copia, sin lenguaje técnico, fixtures propios en Cypress | Heredado de S8 con sus pruebas; el lint y la prueba de convenciones lo vigilan |
 | S8 | Un 200 en HTML se trata como "sin servicio"; `location.state` sobrevive a la recarga; reloj inyectado; datos creíbles; `console.error` hace fallar Cypress | Heredado y aplicado en B2, B4, B8 y B11 |
-| S8 (feedback) | Pendiente | Se aplica cuando llegue (paso B13) |
+| S8 (feedback, punto 1) | Reducir las exclusiones de cobertura y no forzar la zona horaria | Solo se excluyen las pruebas: `main.jsx`, `mocks/browser.js` y `config/entorno.js` se miden con pruebas propias, y `npm run test:tz` corre todo en 4 zonas ([Cobertura unitaria](#cobertura-unitaria)) |
+| S8 (feedback, punto 2) | `recargar` devuelve la promesa de `refetch()` | En GraphQL, `recargar()` devuelve una promesa que se cumple al terminar y nunca se rechaza: el error llega por `error` (JSDoc en `useConsultaGraphql.js`, 2 pruebas). En REST ya devolvía la de RTK Query, que tampoco se rechaza |
 
 ## Arranque y proveedores
 

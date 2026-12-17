@@ -85,6 +85,35 @@ describe('usePrestamosDeUsuario y usePrestatariosDeLibro', () => {
     await waitFor(() => expect(result.current.actualizando).toBe(false))
   })
 
+  test('recargar devuelve una promesa: al esperarla, la recarga ya terminó', async () => {
+    const { result } = renderizar('u-01')
+    await waitFor(() => expect(result.current.datos).not.toBeNull())
+    const peticiones = contarPeticiones()
+
+    await act(async () => {
+      await expect(result.current.recargar()).resolves.toBeUndefined()
+    })
+
+    expect(peticiones.graphql).toBe(1)
+    expect(result.current).toMatchObject({ actualizando: false, cargando: false, error: null })
+    expect(result.current.datos.id).toBe('u-01')
+  })
+
+  test('con error, await recargar() no lanza: el error llega por error, como en la primera carga', async () => {
+    const { result } = renderizar('u-01', { simular: 'graphql' })
+    await waitFor(() => expect(result.current.error).toMatchObject({ tipo: 'servidor' }))
+
+    let promesa
+    await act(async () => {
+      promesa = result.current.recargar()
+      await expect(promesa).resolves.toBeUndefined()
+    })
+
+    expect(promesa).toBeInstanceOf(Promise)
+    expect(result.current.error).toMatchObject({ tipo: 'servidor' })
+    expect(result.current.cargando).toBe(false)
+  })
+
   test('un usuario inexistente (usuario: null) es no-encontrado, sin Reintentar', async () => {
     const { result } = renderizar('u-99')
 
