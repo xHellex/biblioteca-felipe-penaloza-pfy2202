@@ -72,7 +72,7 @@ Tomadas el 15-12-2026 con Cypress 16.5 en Chrome 158 sin interfaz, sobre el buil
 
 ![La interfaz de Cypress con Run All Specs en verde](docs/capturas/cypress-run-all-specs.png)
 
-*Interfaz de Cypress (`npm run e2e:abrir`) con "Run All Specs": los 7 archivos en verde en Chrome.*
+*Interfaz de Cypress (`npm run e2e:abrir`) con "Run All Specs": los 7 archivos y sus 8 pruebas en verde en Chrome.*
 
 ## Registro de pruebas
 
