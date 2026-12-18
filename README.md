@@ -1,5 +1,7 @@
 # Lecturas para Todos · Préstamos de la biblioteca
 
+[![CI](https://github.com/xHellex/biblioteca-felipe-penaloza-pfy2202/actions/workflows/pruebas.yml/badge.svg)](https://github.com/xHellex/biblioteca-felipe-penaloza-pfy2202/actions/workflows/pruebas.yml)
+
 **Evaluación Final Transversal**, Desarrollo Frontend II (PFY2202), semana 9.
 Autor: Felipe Peñaloza.
 
