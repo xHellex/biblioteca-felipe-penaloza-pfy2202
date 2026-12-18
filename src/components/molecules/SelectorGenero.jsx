@@ -5,7 +5,7 @@ export default function SelectorGenero({ generos, generoId, onCambiar }) {
   return (
     <label className="flex flex-col gap-1 font-semibold">
       Género
-      <select className="control font-normal" value={generoId ?? ''} onChange={(evento) => onCambiar(evento.target.value || null)}>
+      <select name="genero" className="control font-normal" value={generoId ?? ''} onChange={(evento) => onCambiar(evento.target.value || null)}>
         <option value="">Elige un género</option>
         {generos.map(({ id, nombre, totalLibros }) => (
           <option key={id} value={id}>{`${nombre} (${contar(totalLibros, 'libro', 'libros')})`}</option>

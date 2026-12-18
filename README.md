@@ -33,7 +33,7 @@ Las fechas de los préstamos se calculan desde el día de hoy (en Chile), así q
 | Comprobación | Resultado |
 | :--- | :--- |
 | `npm run lint` | Sin errores ni advertencias (`--max-warnings 0`) |
-| `npm run test:coverage` | 448 pruebas en 46 archivos. **100 %** en sentencias (557), ramas (358), funciones (226) y líneas (439); umbral obligatorio del 90 %. Solo se excluyen los archivos de prueba |
+| `npm run test:coverage` | 450 pruebas en 46 archivos. **100 %** en sentencias (557), ramas (358), funciones (226) y líneas (439); umbral obligatorio del 90 %. Solo se excluyen los archivos de prueba |
 | `npm run test:tz` | Todas las pruebas pasan en UTC, Santiago, Tokio y Honolulu |
 | `npm run e2e` y `npm run e2e:electron` | 7 archivos, 8 pruebas: pasan en Chrome 159 y en Electron 150, sin reintentos (17-12-2026) |
 | `npm run e2e:cobertura` | **91,3 %** de las sentencias (399 de 437), 86,64 % de las ramas, 96,4 % de las funciones y 92,43 % de las líneas; umbral obligatorio del 60 % |
@@ -99,6 +99,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 17-12-2026 | Feedback de S8, punto 2: `recargar` de GraphQL devuelve una promesa (B13) | 434 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 17-12-2026 | Feedback de S8, punto 3: `DEMORA` compartida y handlers independientes (B13) | 439 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 17-12-2026 | Feedback de S8, punto 4: `useLibroDeLaPagina` y `FichaLibro` (B13) | 448 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 18-12-2026 | Campos del catálogo con `name` (Chrome los marcaba en Issues) y una prueba de convenciones para todo campo de formulario | 450 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 

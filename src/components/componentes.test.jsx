@@ -100,6 +100,13 @@ describe('controles', () => {
     expect(onCambiar).toHaveBeenCalledWith('n')
   })
 
+  test('los campos del catálogo tienen name (Chrome avisa en Issues si un campo no tiene id ni name)', () => {
+    render(<><SelectorGenero generos={generos} generoId={null} onCambiar={jest.fn()} /><CampoBusqueda valor="" onCambiar={jest.fn()} /></>)
+
+    expect(screen.getByRole('combobox', { name: 'Género' })).toHaveAttribute('name', 'genero')
+    expect(screen.getByRole('searchbox', { name: 'Buscar por título o autor' })).toHaveAttribute('name', 'busqueda')
+  })
+
   test('FiltroEstado: tres botones con el elegido marcado (aria-pressed): Todos, Al día y Atrasados', async () => {
     const onCambiar = jest.fn()
     render(<FiltroEstado estado="todos" onCambiar={onCambiar} />)

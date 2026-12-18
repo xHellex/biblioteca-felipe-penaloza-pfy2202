@@ -72,4 +72,16 @@ describe('convenciones de los componentes', () => {
 
     expect(usados.sort()).toEqual(['fila-prestamo', 'fila-prestatario', 'fila-usuario', 'tarjeta-libro'])
   })
+
+  test('cada campo de formulario (input, select, textarea) tiene name', () => {
+    const carpeta = path.join(process.cwd(), 'src')
+    const componentes = fs.readdirSync(carpeta, { recursive: true }).filter((archivo) => /\.jsx$/.test(archivo) && !/\.test\.jsx$/.test(archivo))
+    // La etiqueta llega hasta el primer ">" que no es parte de una función flecha ("=>")
+    const campos = componentes.flatMap((archivo) =>
+      [...fs.readFileSync(path.join(carpeta, archivo), 'utf8').matchAll(/<(?:input|select|textarea)\b(?:=>|[^>])*>/g)].map((coincidencia) => ({ archivo, etiqueta: coincidencia[0] })),
+    )
+
+    expect(campos.length).toBeGreaterThan(0)
+    expect(campos.filter(({ etiqueta }) => !/\sname="[^"]+"/.test(etiqueta)).map(({ archivo }) => archivo)).toEqual([])
+  })
 })
