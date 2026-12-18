@@ -119,7 +119,7 @@ npm run e2e:cobertura   # Cypress con el build instrumentado: cobertura E2E (umb
 
 Los reportes HTML quedan en `coverage/unit/index.html` (Jest) y `coverage/e2e/index.html` (Cypress).
 
-Si al reiniciar `npm run dev` aparece un aviso de `FetchEvent` en la consola, ver [Solución de problemas](#solución-de-problemas).
+Si con DevTools abierto aparece en la consola un aviso de `FetchEvent` y `Failed to fetch` en `mockServiceWorker.js`, ver [Solución de problemas](#solución-de-problemas).
 
 ## Arquitectura
 
@@ -567,4 +567,8 @@ Lo que las E2E no recorren, a propósito: la falla del arranque (`arranque.jsx`,
 
 ## Solución de problemas
 
-**En la consola aparece `The FetchEvent for "http://localhost:5173/" resulted in a network error response` y `Failed to fetch` en `mockServiceWorker.js`.** Pasa al reiniciar el servidor de desarrollo de Vite con la app abierta. El Service Worker de MSW deja pasar a la red las peticiones que no son de la API, como la de la propia página. Si en ese momento Vite se está reiniciando, la petición no encuentra servidor y el navegador la informa como un error. No es un error de la aplicación: con el servidor ya levantado no se repite. Si aparece, recarga la página cuando `npm run dev` termine de arrancar.
+**Con DevTools abierto, en la consola aparece `The FetchEvent for "http://localhost:5173/libros" resulted in a network error response` y `Uncaught (in promise) TypeError: Failed to fetch` en `mockServiceWorker.js`.** No es una petición de la app, que solo pide a `/api` y a `/graphql`. Es una petición de la propia página con `cache: 'only-if-cached'` y `mode: 'same-origin'`, que Chrome hace con DevTools abierto (el comentario del worker lo describe así). El worker de MSW deja pasar sin tocar las `only-if-cached` solo cuando el modo **no** es `same-origin` (`public/mockServiceWorker.js`, línea 101), así que esta la reenvía a la red y el navegador la rechaza con `net::ERR_CACHE_MISS`, porque la página no está en la caché. En la pestaña Network se ve como una fila con engranaje (⚙) a la dirección de la página, con iniciador `mockServiceWorker.js:250` y estado `(failed) net::ERR_CACHE_MISS`.
+
+- **No afecta a quien usa la app sin DevTools:** la página, la API REST y GraphQL responden igual, y en la consola no queda ningún error.
+- **No se corrige en el worker:** `mockServiceWorker.js` es un archivo generado (`npx msw init public`) y no se edita a mano. La condición es la misma en MSW 2.15.0 (la instalada, la última 2.x) y en 3.0.11 (revisado el 18-12-2026).
+- **Para grabar el video:** limpiar la consola (Ctrl+L) antes de mostrarla. Si el aviso vuelve a aparecer, es esta petición y no un error de la app.
