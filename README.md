@@ -119,6 +119,8 @@ npm run e2e:cobertura   # Cypress con el build instrumentado: cobertura E2E (umb
 
 Los reportes HTML quedan en `coverage/unit/index.html` (Jest) y `coverage/e2e/index.html` (Cypress).
 
+Si al reiniciar `npm run dev` aparece un aviso de `FetchEvent` en la consola, ver [Solución de problemas](#solución-de-problemas).
+
 ## Arquitectura
 
 ```text
@@ -562,3 +564,7 @@ Lo que las E2E no recorren, a propósito: la falla del arranque (`arranque.jsx`,
 
 - **`@cypress/code-coverage`** exige como dependencias webpack, `babel-loader` y `@babel/core` 7, y este proyecto usa Babel 8 (para Jest). npm no lo instala (`ERESOLVE`). Forzarlo con `--legacy-peer-deps` obligaría a instalar siempre así, también en CI, y escondería otros conflictos reales. Su trabajo en Cypress (guardar `window.__coverage__` y sumarlo) son las pocas líneas de `cypress/support/cobertura.js` y de la tarea `juntarCobertura`.
 - **`vite-plugin-istanbul`** se instala, pero daba números falsos: instrumenta el código **después** de que React compila el JSX y, al volver a las líneas originales con el source map, perdía sentencias. `App.jsx` salía con 0 % aunque se mostraba en pantalla. Tampoco se puede hacer que instrumente antes: arma su propio source map con un parser sin JSX, y el build falla.
+
+## Solución de problemas
+
+**En la consola aparece `The FetchEvent for "http://localhost:5173/" resulted in a network error response` y `Failed to fetch` en `mockServiceWorker.js`.** Pasa al reiniciar el servidor de desarrollo de Vite con la app abierta. El Service Worker de MSW deja pasar a la red las peticiones que no son de la API, como la de la propia página. Si en ese momento Vite se está reiniciando, la petición no encuentra servidor y el navegador la informa como un error. No es un error de la aplicación: con el servidor ya levantado no se repite. Si aparece, recarga la página cuando `npm run dev` termine de arrancar.
