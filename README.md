@@ -13,7 +13,7 @@ Sistema de consulta para la biblioteca comunitaria "Lecturas para Todos": las pe
 | 2. Framework CSS | 10 | [Componentes](#componentes) (Tailwind en todo el sitio), el flujo E2E 6 (móvil) y las [capturas](#capturas) en escritorio y en móvil |
 | 3. Integración REST y GraphQL | 15 | [API REST simulada](#api-rest-simulada), [API GraphQL simulada y Apollo](#api-graphql-simulada-y-apollo), [cada vista y su API](#cada-vista-y-su-api) y la [tabla de escenarios de carga](#tabla-de-escenarios-de-carga) |
 | 4. Pruebas unitarias (más de 70 %) | 15 | [Cobertura unitaria](#cobertura-unitaria): 100 % con umbral obligatorio del 90 %, y la prueba de que el umbral corta |
-| 5. Pruebas E2E (más de 50 %) | 10 | [Pruebas E2E y matriz de requisitos](#pruebas-e2e-y-matriz-de-requisitos) y [Cobertura de las pruebas E2E](#cobertura-de-las-pruebas-e2e): 91,72 % medido, con umbral del 60 % |
+| 5. Pruebas E2E (más de 50 %) | 10 | [Pruebas E2E y matriz de requisitos](#pruebas-e2e-y-matriz-de-requisitos) y [Cobertura de las pruebas E2E](#cobertura-de-las-pruebas-e2e): 91,3 % medido, con umbral del 60 % |
 | 6. Componente frontend (RF1 y RF2) | 15 | La [matriz de requisitos](#matriz-de-requisitos), sin inicio de sesión y de solo lectura (`src/pages/soloLectura.test.jsx`) |
 | 7. Video | 10 | En Kaltura (el enlace va en el AVA) |
 | 8. GitHub | 10 | Este repositorio, con la [integración continua](#integración-continua-github-actions) |
@@ -35,14 +35,14 @@ Las fechas de los préstamos se calculan desde el día de hoy (en Chile), así q
 | `npm run lint` | Sin errores ni advertencias (`--max-warnings 0`) |
 | `npm run test:coverage` | 448 pruebas en 46 archivos. **100 %** en sentencias (557), ramas (358), funciones (226) y líneas (439); umbral obligatorio del 90 %. Solo se excluyen los archivos de prueba |
 | `npm run test:tz` | Todas las pruebas pasan en UTC, Santiago, Tokio y Honolulu |
-| `npm run e2e` y `npm run e2e:electron` | 7 archivos, 8 pruebas: pasan en Chrome 158 y en Electron 150, sin reintentos |
-| `npm run e2e:cobertura` | **91,3 %** de las sentencias (399 de 437), 86,64 % de las ramas, 96,41 % de las funciones y 92,44 % de las líneas; umbral obligatorio del 60 % |
+| `npm run e2e` y `npm run e2e:electron` | 7 archivos, 8 pruebas: pasan en Chrome 159 y en Electron 150, sin reintentos (17-12-2026) |
+| `npm run e2e:cobertura` | **91,3 %** de las sentencias (399 de 437), 86,64 % de las ramas, 96,4 % de las funciones y 92,43 % de las líneas; umbral obligatorio del 60 % |
 | `npm run build` | Ningún archivo pasa de 500 kB (el mayor, el de MSW con los datos, 452 kB) |
 | GitHub Actions | Se completa al publicar el repositorio |
 
 ## Capturas
 
-Tomadas el 15-12-2026 con Cypress 16.5 en Chrome 158 sin interfaz, sobre el build de producción (`vite preview`) con el reloj fijado en el 11-12-2030, como en las pruebas. Escritorio a 1280 px de ancho; móvil a 375 px. Las de cobertura son los reportes HTML abiertos en Chrome.
+Tomadas el 15-12-2026 con Cypress 16.5 en Chrome 158 sin interfaz, sobre el build de producción (`vite preview`) con el reloj fijado en el 11-12-2030, como en las pruebas. Escritorio a 1280 px de ancho; móvil a 375 px. Las de cobertura se tomaron de nuevo el 17-12-2026, después de B13: son los reportes HTML abiertos en Chrome 159 sin interfaz.
 
 | Vista | Escritorio (1280 px) | Móvil (375 px) |
 | :--- | :-: | :-: |
@@ -66,9 +66,9 @@ Tomadas el 15-12-2026 con Cypress 16.5 en Chrome 158 sin interfaz, sobre el buil
 
 *Cobertura unitaria (`coverage/unit/index.html`, Jest 30): 100 % en sentencias, ramas, funciones y líneas.*
 
-![Reporte de cobertura E2E de nyc: 91,72 % de las sentencias](docs/capturas/cobertura-e2e.png)
+![Reporte de cobertura E2E de nyc: 91,3 % de las sentencias](docs/capturas/cobertura-e2e.png)
 
-*Cobertura E2E (`coverage/e2e/index.html`, istanbul y nyc sobre el build instrumentado): 91,72 % de las sentencias.*
+*Cobertura E2E (`coverage/e2e/index.html`, istanbul y nyc sobre el build instrumentado): 91,3 % de las sentencias.*
 
 ![La interfaz de Cypress con Run All Specs en verde](docs/capturas/cypress-run-all-specs.png)
 
@@ -302,12 +302,12 @@ Con Redux, Apollo y el handler GraphQL de MSW (que usa el paquete `graphql` comp
 
 | Archivo | Tamaño | gzip |
 | :--- | :-: | :-: |
-| `browser-*.js` (MSW y los datos, solo en el arranque) | 452,54 kB | 167,01 kB |
+| `browser-*.js` (MSW y los datos, solo en el arranque) | 452,56 kB | 167,03 kB |
 | `react-*.js` | 256,20 kB | 81,34 kB |
 | `graphql-*.js` | 176,60 kB | 44,67 kB |
 | `apollo-*.js` | 154,02 kB | 47,15 kB |
 | `redux-*.js` | 85,24 kB | 28,10 kB |
-| `index-*.js` (la app) | 13,89 kB | 5,79 kB |
+| `index-*.js` (la app) | 13,99 kB | 5,84 kB |
 | Cada página | de 0,5 a 4,9 kB | |
 
 **En la CI**, un paso del trabajo "Build de producción y prueba de humo" falla si algún `.js` de `dist/assets` pasa de 500 kB (Vite solo lo advierte). Probado: sin los grupos, el paso marca el archivo de 547 kB y termina con error.
@@ -502,7 +502,7 @@ Los fixtures (`catalogo-fantasia.json`, `usuario-con-prestamos.json` y `libro-ag
 | **Diseño responsivo con Tailwind** | 6 | `components/componentes.test.jsx` (los roles de la tabla), `components/convenciones.test.jsx`; la revisión visual de B7 |
 | **Solo lectura, sin inicio de sesión** | Todos | La API simulada solo tiene rutas `GET` y consultas GraphQL (`mocks/handlers/`), sin formularios que escriban |
 
-**Navegadores (15-12-2026, repetido el 17-12-2026 después de B13):** los 7 archivos (8 pruebas) pasan en Chrome 158 y en Electron 150, sin reintentos (`CYPRESS_RETRIES=0`).
+**Navegadores (15-12-2026, repetido el 17-12-2026 después de B13):** los 7 archivos (8 pruebas) pasan en Chrome (158 el 15-12 y 159 el 17-12) y en Electron 150, sin reintentos (`CYPRESS_RETRIES=0`).
 
 ## Integración continua (GitHub Actions)
 
@@ -542,8 +542,8 @@ La instrucción pide una cobertura E2E superior al 50 %. Contar pruebas no la de
 | :--- | :-: | :-: |
 | Sentencias | 91,3 % (399 de 437) | 60 % |
 | Ramas | 86,64 % (279 de 322) | Sin umbral |
-| Funciones | 96,41 % (161 de 167) | 60 % |
-| Líneas | 92,44 % (330 de 357) | 60 % |
+| Funciones | 96,4 % (161 de 167) | 60 % |
+| Líneas | 92,43 % (330 de 357) | 60 % |
 
 Lo que las E2E no recorren, a propósito: la falla del arranque (`arranque.jsx`, `FallaArranque.jsx`: haría falta romper MSW en el navegador), los errores de red y de forma de `clienteRest.js` y la lectura de cada código de error de GraphQL (`graphql/errores.js`). Todo eso está al 100 % en Jest.
 
